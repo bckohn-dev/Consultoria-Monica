@@ -256,3 +256,35 @@ describe('Editar imóvel', () => {
   expect(writes()).toHaveLength(0)
  })
 })
+
+describe('Cancelar alterações', () => {
+ it.each(['new','edit','filtered','keep'])('returns focus without writing (%s)', async mode => {
+  await setup()
+  const editButton=await screen.findByRole('button',{name:'Editar '+property.nome})
+  const newButton=screen.getByRole('button',{name:'Novo imóvel'})
+  const cancel=screen.getByRole('button',{name:'Cancelar alterações'})
+  const search=screen.getByRole('searchbox')
+  const input=screen.getByLabelText('Nome do imóvel')
+  await fireEvent.click(mode==='new'?newButton:editButton)
+  await fireEvent.update(input,'Teste local')
+  if(mode==='filtered') await fireEvent.update(search,'Nenhum resultado')
+  const target=mode==='new'?newButton:mode==='filtered'?search:editButton
+  const scroll=vi.fn()
+  target.scrollIntoView=scroll
+  const confirm=vi.spyOn(window,'confirm').mockReturnValue(mode!=='keep')
+  cancel.focus()
+  await fireEvent.click(cancel)
+  expect(confirm).toHaveBeenCalledTimes(1)
+  if(mode==='keep') {
+   expect(input.value).toBe('Teste local')
+   expect(document.activeElement).toBe(cancel)
+   expect(scroll).not.toHaveBeenCalled()
+  } else {
+   expect(input.value).toBe('')
+   expect(document.activeElement).toBe(target)
+   expect(scroll).toHaveBeenCalledExactlyOnceWith({block:'center'})
+  }
+  if(mode==='filtered') expect(search.value).toBe('Nenhum resultado')
+  expect(writes()).toHaveLength(0)
+ })
+})

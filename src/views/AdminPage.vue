@@ -9,8 +9,8 @@
       <p v-if="error" class="admin-feedback error" role="alert">{{ error }}</p>
       <div class="admin-layout">
         <section class="admin-list-panel" aria-label="Imóveis cadastrados">
-          <div class="admin-list-heading"><h2>Imóveis <span>{{ items.length }}</span></h2><button class="button-primary" :disabled="mutationsLocked" @click="startNewProperty">Novo imóvel <Plus :size="17" aria-hidden="true" /></button></div>
-          <label class="admin-search">Buscar no catálogo<input v-model="search" placeholder="Nome do imóvel" type="search" /></label>
+          <div class="admin-list-heading"><h2>Imóveis <span>{{ items.length }}</span></h2><button ref="newButton" class="button-primary" :disabled="mutationsLocked" @click="startNewProperty">Novo imóvel <Plus :size="17" aria-hidden="true" /></button></div>
+          <label class="admin-search">Buscar no catálogo<input ref="searchInput" v-model="search" placeholder="Nome do imóvel" type="search" /></label>
           <p v-if="loading" class="state-box" role="status">Carregando catálogo…</p>
           <div v-else-if="!catalogReady" class="state-box"><p>Não foi possível carregar o catálogo.</p><button type="button" class="button-primary" @click="load">Tentar novamente</button></div>
           <div v-else-if="!items.length" class="state-box"><p>Nenhum imóvel cadastrado.</p><button v-if="preview" class="button-primary" :disabled="mutationsLocked" @click="seed">Copiar imóveis atuais para o teste</button><button v-else class="clear-filters" @click="load">Tentar novamente</button></div>
@@ -18,7 +18,7 @@
           <article v-for="item in filtered" :key="item.docId" class="admin-list-item" :class="{ active: editing === item.docId }">
             <img :src="item.foto || '/default-placeholder.jpg'" :alt="item.nome" loading="lazy" @error="imageFallback" />
             <div><h3>{{ item.nome }}</h3><p>{{ money(item.preco) }}</p><span v-if="propertyFlag(item.destaque)" class="admin-highlight">Em destaque</span></div>
-            <button class="admin-icon-button" :disabled="mutationsLocked" @click="edit(item)" :aria-label="'Editar ' + item.nome"><Pencil :size="18" /></button>
+            <button :ref="el => registerEditButton(item.docId, el)" class="admin-icon-button" :disabled="mutationsLocked" @click="edit(item)" :aria-label="'Editar ' + item.nome"><Pencil :size="18" /></button>
             <button class="admin-icon-button danger" :disabled="mutationsLocked" @click="remove(item)" :aria-label="'Excluir ' + item.nome"><Trash2 :size="18" /></button>
           </article>
         </section>
@@ -43,7 +43,7 @@
                 <p v-if="!uploadsEnabled" class="admin-environment" role="status">O envio de novas fotos está indisponível neste ambiente de teste. Você pode manter as fotos existentes ou usar a capa padrão.</p><label v-else class="admin-upload"><ImagePlus :size="21" aria-hidden="true" /><span>Adicionar fotos</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple @change="upload" /></label>
                 <div class="admin-photo-grid"><div v-if="!photos.length" class="admin-photo"><img :src="'/default-placeholder.jpg'" alt="Capa padrão do catálogo" /><span class="admin-photo-cover">Capa padrão</span></div><div v-for="(url,index) in photos" :key="url" class="admin-photo"><img :src="url" :alt="'Foto ' + (index + 1)" @error="imageFallback" /><span v-if="index === 0" class="admin-photo-cover">Capa</span><div><button type="button" v-if="index > 0" @click="makeCover(index)" :aria-label="'Usar foto ' + (index + 1) + ' como capa'">Usar como capa</button><button type="button" @click="removePhoto(index)" :aria-label="'Remover foto ' + (index + 1)"><X :size="16" /></button></div></div></div>
               </section>
-              <div class="admin-save-actions"><button class="button-primary" type="submit">{{ saving ? 'Salvando…' : 'Salvar imóvel' }} <Check :size="17" aria-hidden="true" /></button><button class="clear-filters" type="button" @click="create">Cancelar alterações</button></div>
+              <div class="admin-save-actions"><button class="button-primary" type="submit">{{ saving ? 'Salvando…' : 'Salvar imóvel' }} <Check :size="17" aria-hidden="true" /></button><button class="clear-filters" type="button" @click="cancelChanges">Cancelar alterações</button></div>
             </fieldset>
             <p v-if="uploading" role="status" class="admin-muted">Otimizando e enviando fotos…</p>
             <p v-if="saving" role="status" class="admin-muted">Aguarde a confirmação antes de sair.</p>
@@ -91,6 +91,21 @@ async function load() {
 }
 const editor = ref(null)
 const nameInput = ref(null)
+const newButton = ref(null)
+const searchInput = ref(null)
+const editButtons = new Map()
+function registerEditButton(id, element) {
+  if (element) editButtons.set(id, element)
+  else editButtons.delete(id)
+}
+async function cancelChanges() {
+  const id = editing.value
+  if (!create()) return
+  await nextTick()
+  const target = id ? (editButtons.get(id) ?? searchInput.value) : newButton.value
+  target?.focus({ preventScroll: true })
+  target?.scrollIntoView?.({ block: 'center' })
+}
 function startNewProperty() {
   if (create()) return focusEditor()
 }
