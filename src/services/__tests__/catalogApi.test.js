@@ -16,3 +16,21 @@ describe('CDN visitor reads',()=>{
   axios.get.mockResolvedValue({data:'HTML'});await expect(catalogApi.get('/api/imoveis')).rejects.toThrow();
  });
 });
+
+it('does not feature properties whose legacy highlight is the text false',async()=>{
+ axios.get.mockResolvedValue({data:{schemaVersion:1,entries:[
+  {documentId:'off',property:{id:'disabled',destaque:'false'},highlightPhoto:'/off.jpg'},
+  {documentId:'on',property:{id:'enabled',destaque:'true'},highlightPhoto:'/on.jpg'},
+ ]}});
+ const {data}=await catalogApi.get('/destaques');
+ expect(data.map(item=>item.id)).toEqual(['enabled']);
+});
+
+it('filters legacy textual amenities with the same meanings as boolean data',async()=>{
+ axios.get.mockResolvedValue({data:{schemaVersion:1,entries:[
+  {documentId:'a',property:{id:'without',vagaGaragem:'false',suite:'false'}},
+  {documentId:'b',property:{id:'with',vagaGaragem:'true',suite:'true'}},
+ ]}});
+ const {data}=await catalogApi.get('/api/imoveis',{params:{garagem:'false',suite:'false'}});
+ expect(data.map(item=>item.id)).toEqual(['without']);
+});

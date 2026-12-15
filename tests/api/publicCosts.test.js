@@ -37,3 +37,14 @@ describe('Static public cost boundary',()=>{
   expect(mocks.read).not.toHaveBeenCalled();const res=response();await list({method:'HEAD',query:{}},res);expect(res.end).toHaveBeenCalledOnce();expect(res.json).not.toHaveBeenCalled();
  });
 });
+
+it('keeps legacy textual highlight flags consistent across public endpoints',async()=>{
+ mocks.read.mockResolvedValue([
+  {documentId:'off',property:{id:'disabled',nome:'Sem destaque',destaque:'false'},highlightPhoto:'/off.jpg'},
+  {documentId:'on',property:{id:'enabled',nome:'Em destaque',destaque:'true'},highlightPhoto:'/on.jpg'},
+ ]);
+ const h=response();await highlights({method:'GET',query:{}},h);
+ expect(h.json.mock.calls[0][0].map(item=>item.id)).toEqual(['enabled']);
+ const c=response();await carousel({method:'GET',query:{}},c);
+ expect(c.json).toHaveBeenCalledWith(['/on.jpg']);
+});

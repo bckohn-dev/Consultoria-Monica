@@ -1,30 +1,31 @@
 <template>
   <div class="site-page admin-page">
-    <header class="admin-topbar"><div><p class="eyebrow">MÔNICA CONSULTORIA</p><strong>Painel de imóveis</strong></div><div class="admin-user"><span>{{ adminAuth.currentUser?.email }}</span><button class="button-outline" :disabled="saving || uploading" @click="logout">Sair <LogOut :size="17" aria-hidden="true" /></button></div></header>
+    <header class="admin-topbar"><div><p class="eyebrow">MÔNICA CONSULTORIA</p><strong>Painel de imóveis</strong></div><div class="admin-user"><span>{{ adminAuth.currentUser?.email }}</span><button class="button-outline" :disabled="operationPending" @click="logout">Sair <LogOut :size="17" aria-hidden="true" /></button></div></header>
     <main class="admin-shell">
       <div class="admin-page-heading"><div><h1>Seu catálogo, organizado.</h1><p class="admin-muted">Cadastre, edite e acompanhe seus imóveis em um só lugar.</p></div><router-link to="/catalogo" class="back-link" target="_blank">Ver catálogo <ArrowUpRight :size="17" aria-hidden="true" /></router-link></div>
       <p v-if="preview" class="admin-environment"><FlaskConical :size="19" aria-hidden="true" /><span><strong>Ambiente de teste.</strong> Alterações aqui não modificam os imóveis do site em produção.</span></p>
-      <section class="admin-publication" aria-label="Publicação do catálogo"><p>Salve suas alterações e publique quando estiver tudo pronto. O site mantém a última versão até a nova publicação terminar.</p><button class="button-primary" :disabled="!publishEnabled || dirty || saving || uploading || publishing || loading" @click="publish">{{ publishing ? 'Solicitando publicação…' : 'Publicar catálogo' }}</button><small v-if="!publishEnabled">A publicação precisa ser configurada neste ambiente.</small><small v-else-if="dirty">Salve ou cancele as alterações antes de publicar.</small></section>
+      <section class="admin-publication" aria-label="Publicação do catálogo"><p>Salve suas alterações e publique quando estiver tudo pronto. O site mantém a última versão até a nova publicação terminar.</p><button class="button-primary" :disabled="!publishEnabled || dirty || mutationsLocked" @click="publish">{{ publishing ? 'Solicitando publicação…' : 'Publicar catálogo' }}</button><small v-if="!publishEnabled">A publicação precisa ser configurada neste ambiente.</small><small v-else-if="dirty">Salve ou cancele as alterações antes de publicar.</small></section>
       <p v-if="message" class="admin-feedback" role="status">{{ message }}</p>
       <p v-if="error" class="admin-feedback error" role="alert">{{ error }}</p>
       <div class="admin-layout">
         <section class="admin-list-panel" aria-label="Imóveis cadastrados">
-          <div class="admin-list-heading"><h2>Imóveis <span>{{ items.length }}</span></h2><button class="button-primary" :disabled="saving || uploading" @click="create">Novo imóvel <Plus :size="17" aria-hidden="true" /></button></div>
+          <div class="admin-list-heading"><h2>Imóveis <span>{{ items.length }}</span></h2><button class="button-primary" :disabled="mutationsLocked" @click="create">Novo imóvel <Plus :size="17" aria-hidden="true" /></button></div>
           <label class="admin-search">Buscar no catálogo<input v-model="search" placeholder="Nome do imóvel" type="search" /></label>
           <p v-if="loading" class="state-box" role="status">Carregando catálogo…</p>
-          <div v-else-if="!items.length" class="state-box"><p>Nenhum imóvel cadastrado.</p><button v-if="preview" class="button-primary" :disabled="saving" @click="seed">Copiar imóveis atuais para o teste</button><button v-else class="clear-filters" @click="load">Tentar novamente</button></div>
+          <div v-else-if="!catalogReady" class="state-box"><p>Não foi possível carregar o catálogo.</p><button type="button" class="button-primary" @click="load">Tentar novamente</button></div>
+          <div v-else-if="!items.length" class="state-box"><p>Nenhum imóvel cadastrado.</p><button v-if="preview" class="button-primary" :disabled="mutationsLocked" @click="seed">Copiar imóveis atuais para o teste</button><button v-else class="clear-filters" @click="load">Tentar novamente</button></div>
           <p v-else-if="!filtered.length" class="state-box">Nenhum imóvel com esse nome.</p>
           <article v-for="item in filtered" :key="item.docId" class="admin-list-item" :class="{ active: editing === item.docId }">
             <img :src="item.foto || '/default-placeholder.jpg'" :alt="item.nome" loading="lazy" @error="imageFallback" />
-            <div><h3>{{ item.nome }}</h3><p>{{ money(item.preco) }}</p><span v-if="item.destaque" class="admin-highlight">Em destaque</span></div>
-            <button class="admin-icon-button" :disabled="saving || uploading" @click="edit(item)" :aria-label="'Editar ' + item.nome"><Pencil :size="18" /></button>
-            <button class="admin-icon-button danger" :disabled="saving || uploading" @click="remove(item)" :aria-label="'Excluir ' + item.nome"><Trash2 :size="18" /></button>
+            <div><h3>{{ item.nome }}</h3><p>{{ money(item.preco) }}</p><span v-if="propertyFlag(item.destaque)" class="admin-highlight">Em destaque</span></div>
+            <button class="admin-icon-button" :disabled="mutationsLocked" @click="edit(item)" :aria-label="'Editar ' + item.nome"><Pencil :size="18" /></button>
+            <button class="admin-icon-button danger" :disabled="mutationsLocked" @click="remove(item)" :aria-label="'Excluir ' + item.nome"><Trash2 :size="18" /></button>
           </article>
         </section>
         <section class="admin-editor" aria-labelledby="editor-title">
           <div class="admin-editor-heading"><div><p class="eyebrow">{{ editing ? 'ATUALIZAR INFORMAÇÕES' : 'UM NOVO ENDEREÇO' }}</p><h2 id="editor-title">{{ editing ? 'Editar imóvel' : 'Novo imóvel' }}</h2></div><span v-if="dirty" class="admin-unsaved">Não salvo</span></div>
           <form class="admin-form" @submit.prevent="save">
-            <fieldset :disabled="saving || uploading">
+            <fieldset :disabled="mutationsLocked">
               <label>Nome do imóvel<input v-model="form.nome" maxlength="120" required /></label>
               <div class="admin-form-grid">
                 <label>Preço a partir de (R$)<input v-model.number="form.preco" type="number" min="0" step="0.01" required /></label>
@@ -53,6 +54,9 @@
   </div>
 </template>
 <script setup>
+import { propertyFlag } from '../../shared/propertyFlags.js'
+import { propertyNumber } from '../../shared/propertyNumbers.js'
+import { formatPropertyPrice as money } from '../utils/propertyFormat.js'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { signOut } from 'firebase/auth'
@@ -63,48 +67,51 @@ const router=useRouter()
 const items=ref([]), search=ref(''), loading=ref(true), saving=ref(false), uploading=ref(false), preview=ref(false)
 const uploadsEnabled=ref(true), publishEnabled=ref(false), publishing=ref(false)
 const message=ref(''), error=ref(''), editing=ref(null), photos=ref([])
+const catalogReady=ref(false), signingOut=ref(false)
 const empty=()=>({nome:'',preco:0,quartos:1,areaMin:0,areaMax:0,descricao:'',marca:'',prazoEntrega:'',vagaGaragem:false,suite:false,destaque:false,destaqueOrdem:0})
 const form=ref(empty()), baseline=ref('')
 const snapshot=()=>JSON.stringify({form:form.value,photos:photos.value})
 baseline.value=snapshot()
 const dirty=computed(()=>snapshot()!==baseline.value)
-const filtered=computed(()=>items.value.filter(item=>String(item.nome||'').toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR'))))
-const money=value=>Number.isFinite(Number(value)) ? Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}) : 'Sob consulta'
+const operationPending=computed(()=>saving.value || uploading.value || publishing.value || signingOut.value)
+const mutationsLocked=computed(()=>!catalogReady.value || operationPending.value)
+const filtered=computed(()=>catalogReady.value ? items.value.filter(item=>String(item.nome||'').toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR'))) : [])
 function imageFallback(e) { e.target.onerror=null; if(!e.target.src.endsWith('/default-placeholder.jpg'))e.target.src='/default-placeholder.jpg' }
 function mayDiscard() { return !dirty.value || window.confirm('Você tem alterações não salvas. Deseja descartá-las?') }
 async function load() {
-  loading.value=true
+  catalogReady.value=false;loading.value=true;error.value='';message.value=''
   try {
     const data=await adminRequest()
     publishEnabled.value=data.publishEnabled === true; preview.value=data.preview; uploadsEnabled.value=data.uploadsEnabled !== false
     items.value=data.imoveis.sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'))
+    catalogReady.value=true
     return true
   } catch(e) {error.value=e.message; return false}
   finally {loading.value=false}
 }
 function create() {
-  if(saving.value || uploading.value || !mayDiscard())return
+  if(mutationsLocked.value || !mayDiscard())return
   editing.value=null; form.value=empty();photos.value=[];baseline.value=snapshot();error.value='';message.value=''
 }
 function edit(item) {
-  if(!mayDiscard())return
+  if(mutationsLocked.value || !mayDiscard())return
   editing.value=item.docId
   form.value={...empty(),...Object.fromEntries(Object.keys(empty()).map(key=>[key,item[key]??empty()[key]]))}
   form.value.descricao=String(form.value.descricao).replace(/\\r\\n|\\n|\\r/g,'\n')
-  form.value.vagaGaragem=Boolean(item.vagaGaragem??item.garagem)
-  form.value.suite=Boolean(item.suite)
-  form.value.areaMin=Number(item.areaMin??item.area??0)
-  form.value.areaMax=Number(item.areaMax??item.area??form.value.areaMin)
-  form.value.preco=Number(item.preco??0);form.value.quartos=Number(item.quartos??0)
-  form.value.destaque=Boolean(item.destaque);form.value.destaqueOrdem=Number(item.destaqueOrdem??0)
+  form.value.vagaGaragem=propertyFlag(item.vagaGaragem??item.garagem)
+  form.value.suite=propertyFlag(item.suite)
+  form.value.areaMin=propertyNumber(item.areaMin)??propertyNumber(item.area)??''
+  form.value.areaMax=propertyNumber(item.areaMax)??propertyNumber(item.area)??form.value.areaMin
+  form.value.preco=propertyNumber(item.preco)??'';form.value.quartos=propertyNumber(item.quartos)??''
+  form.value.destaque=propertyFlag(item.destaque);form.value.destaqueOrdem=Number(item.destaqueOrdem??0)
   photos.value=[...new Set([item.foto,...(Array.isArray(item.fotos)?item.fotos:[])].filter(url=>url && url !== '/default-placeholder.jpg'))]
   baseline.value=snapshot();error.value='';message.value=''
 }
-function makeCover(index) { const [url]=photos.value.splice(index,1);photos.value.unshift(url) }
-function removePhoto(index) { photos.value.splice(index,1) }
+function makeCover(index) { if(mutationsLocked.value)return;const [url]=photos.value.splice(index,1);photos.value.unshift(url) }
+function removePhoto(index) { if(mutationsLocked.value)return;photos.value.splice(index,1) }
 async function upload(event) {
   const files=Array.from(event.target.files||[]);event.target.value=''
-  if(!files.length)return
+  if(mutationsLocked.value || !uploadsEnabled.value || !files.length)return
   error.value=''
   if(photos.value.length+files.length>20){error.value='Use até 20 fotos por imóvel.';return}
   uploading.value=true
@@ -118,7 +125,9 @@ async function upload(event) {
   finally{uploading.value=false}
 }
 async function save(){
+  if(mutationsLocked.value)return
   error.value='';message.value=''
+  if(['preco','quartos','areaMin','areaMax'].some(key=>propertyNumber(form.value[key])===null)){error.value='Preencha preço, quartos e áreas antes de salvar.';return}
   if(Number(form.value.areaMax)<Number(form.value.areaMin)){error.value='Confira a faixa de área.';return}
   saving.value=true
   try{
@@ -132,24 +141,25 @@ async function save(){
     }
     baseline.value=snapshot()
     const reloaded=await load()
-    message.value=reloaded ? 'Imóvel salvo. Clique em Publicar catálogo para atualizar o site.' : 'Imóvel salvo, mas não foi possível recarregar a lista. Atualize a página antes de continuar.'
+    message.value=reloaded ? 'Imóvel salvo. Clique em Publicar catálogo para atualizar o site.' : 'Imóvel salvo, mas não foi possível recarregar a lista. Tente carregar a lista novamente antes de continuar.'
   }catch(e){error.value=e.message}
   finally{saving.value=false}
 }
 async function remove(item){
-  if((dirty.value && editing.value!==item.docId) || saving.value || uploading.value){error.value='Salve ou cancele as alterações antes de excluir outro imóvel.';return}
+  if(mutationsLocked.value)return
+  if(dirty.value && editing.value!==item.docId){error.value='Salve ou cancele as alterações antes de excluir outro imóvel.';return}
   if(!mayDiscard() || !window.confirm('Excluir “'+item.nome+'” do catálogo? Uma cópia será guardada para recuperação.'))return
   saving.value=true;error.value='';message.value=''
   try{
     await adminRequest('delete',{params:{id:item.docId}})
     if(editing.value===item.docId){editing.value=null;form.value=empty();photos.value=[];baseline.value=snapshot()}
-    await load()
-    message.value='Exclusão salva. Clique em Publicar catálogo para retirar o imóvel do site. As fotos e uma cópia de segurança foram preservadas.'
+    const reloaded=await load()
+    message.value=reloaded ? 'Exclusão salva. Clique em Publicar catálogo para retirar o imóvel do site. As fotos e uma cópia de segurança foram preservadas.' : 'Exclusão salva, mas não foi possível recarregar a lista. Tente carregar a lista novamente antes de continuar.'
   }catch(e){error.value=e.message}
   finally{saving.value=false}
 }
 async function publish(){
-  if(dirty.value || saving.value || uploading.value || publishing.value || !publishEnabled.value)return
+  if(mutationsLocked.value || dirty.value || !publishEnabled.value)return
   publishing.value=true;error.value='';message.value=''
   try{
     await adminRequest('post',{params:{action:'publish'}})
@@ -158,16 +168,31 @@ async function publish(){
   finally{publishing.value=false}
 }
 async function seed(){
+  if(mutationsLocked.value || !preview.value || items.value.length)return
   saving.value=true;error.value=''
-  try{await adminRequest('post',{params:{action:'seed'}});await load();message.value='Catálogo de teste preparado. Você pode editar com segurança.'}
+  try{await adminRequest('post',{params:{action:'seed'}});const reloaded=await load();message.value=reloaded ? 'Catálogo de teste preparado. Você pode editar com segurança.' : 'Catálogo de teste preparado, mas não foi possível recarregar a lista. Tente carregar a lista novamente antes de continuar.'}
   catch(e){error.value=e.message}
   finally{saving.value=false}
 }
-async function logout(){if(!mayDiscard())return;baseline.value=snapshot();await signOut(adminAuth);await router.replace(OWNER_ENTRY_PATH)}
-function beforeUnload(e){if(dirty.value || saving.value || uploading.value){e.preventDefault();e.returnValue=''}}
+async function logout(){
+  if(operationPending.value || !mayDiscard())return
+  const previousBaseline=baseline.value
+  signingOut.value=true;error.value=''
+  try{
+    await signOut(adminAuth)
+    baseline.value=snapshot()
+    // Unlock only after sign-out succeeds so the route guard permits this exit.
+    signingOut.value=false
+    await router.replace(OWNER_ENTRY_PATH)
+  }catch{
+    baseline.value=previousBaseline
+    error.value='Não foi possível sair. Tente novamente.'
+  }finally{signingOut.value=false}
+}
+function beforeUnload(e){if(dirty.value || operationPending.value){e.preventDefault();e.returnValue=''}}
 onMounted(()=>{load();window.addEventListener('beforeunload',beforeUnload)})
 onBeforeUnmount(()=>window.removeEventListener('beforeunload',beforeUnload))
-onBeforeRouteLeave(()=>saving.value||uploading.value ? false : mayDiscard())
+onBeforeRouteLeave(()=>operationPending.value ? false : mayDiscard())
 </script>
 
 <style scoped>

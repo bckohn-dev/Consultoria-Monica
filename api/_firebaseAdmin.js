@@ -14,6 +14,14 @@ if (process.env.VERCEL_ENV === 'preview' && FIREBASE_ADMIN_PROJECT_ID !== 'catal
   throw new Error('Preview requires isolated Firebase Dev credentials.');
 }
 
+// Match the same fail-closed environment selection used by collections and uploads.
+const deploymentProject = process.env.VERCEL_ENV === 'production'
+  ? 'catalogo-imoveis'
+  : 'catalogo-imoveis-dev';
+if (FIREBASE_ADMIN_PROJECT_ID !== deploymentProject) {
+  throw new Error('Firebase project does not match the deployment environment.');
+}
+
 // Fail closed if deployment credentials point to the wrong Firebase project.
 if (process.env.FIREBASE_EXPECTED_PROJECT_ID && FIREBASE_ADMIN_PROJECT_ID !== process.env.FIREBASE_EXPECTED_PROJECT_ID) {
   throw new Error('Firebase project does not match the configured environment.');

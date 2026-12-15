@@ -39,3 +39,39 @@ describe('Detalhes do imóvel', () => {
     expect(axios.get).toHaveBeenCalledTimes(2)
   })
 })
+
+it('shows absent amenities correctly for legacy false strings',async()=>{
+ axios.get.mockResolvedValue({data:{...property,vagaGaragem:'false',garagem:true,suite:'false'}});
+ await setup();
+ await screen.findByRole('heading',{name:property.nome});
+ expect(screen.getByText('Sem vaga')).toBeTruthy();
+ expect(screen.getByText('Sem suíte')).toBeTruthy();
+ expect(screen.queryByText('Com vaga')).toBeNull();
+});
+
+
+it('falls back to the legacy area when the published range is null',async()=>{
+ axios.get.mockResolvedValue({data:{...property,areaMin:null,areaMax:null,area:75}});
+ await setup();await screen.findByRole('heading',{name:property.nome});
+ expect(screen.getByText('75 m²')).toBeTruthy();
+ expect(screen.queryByText(/null/)).toBeNull();
+});
+it('shows area on request when neither range nor legacy value is known',async()=>{
+ axios.get.mockResolvedValue({data:{...property,areaMin:null,areaMax:null}});
+ await setup();await screen.findByRole('heading',{name:property.nome});
+ expect(screen.getByText('Sob consulta')).toBeTruthy();
+ expect(screen.queryByText(/null/)).toBeNull();
+});
+
+
+it('normalizes an equal legacy numeric range without duplicating the area',async()=>{
+ axios.get.mockResolvedValue({data:{...property,areaMin:'40',areaMax:40}});
+ await setup();await screen.findByRole('heading',{name:property.nome});
+ expect(screen.getByText('40 m²')).toBeTruthy();
+});
+it('shows price on request instead of zero for an invalid legacy value',async()=>{
+ axios.get.mockResolvedValue({data:{...property,preco:false}});
+ await setup();await screen.findByRole('heading',{name:property.nome});
+ expect(screen.getByText('Sob consulta')).toBeTruthy();
+ expect(screen.queryByText(/R\$/)).toBeNull();
+});

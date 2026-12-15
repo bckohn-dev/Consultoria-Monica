@@ -30,6 +30,13 @@ describe('Protected admin API',()=>{
     expect(mocks.create).not.toHaveBeenCalled()
     expect(mocks.update).not.toHaveBeenCalled()
   })
+  it.each([{type:'constructor'}, {type:'toString'}, {type:'__proto__'}, {type:['image/jpeg']}])('rejects a non-MIME upload type before storage: $type', async ({type}) => {
+    vi.stubEnv('FIREBASE_STORAGE_ENABLED','true')
+    const bytes=Buffer.from([0xff,0xd8,0xff,0xdb])
+    const res=response();await handler({method:'POST',query:{action:'upload'},body:{type,data:bytes.toString('base64')}},res)
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(mocks.save).not.toHaveBeenCalled()
+  })
   it('rejects uploads when storage is disabled for a no-billing sandbox',async()=>{
     vi.stubEnv('FIREBASE_STORAGE_ENABLED','false')
     const res=response();await handler({method:'POST',query:{action:'upload'},body:{}},res)
@@ -109,9 +116,16 @@ describe('Property and upload validation',()=>{
     expect(()=>imageInput({type:'image/svg+xml',data:Buffer.from('<svg/>').toString('base64')})).toThrow()
     expect(()=>imageInput({type:'image/jpeg',data:'A'.repeat(2800001)})).toThrow()
   })
-  it('accepts supported image signatures',()=>{
-    const jpeg=Buffer.from([255,216,255,224,0,1])
-    expect(imageInput({type:'image/jpeg',data:jpeg.toString('base64')}).bytes).toEqual(jpeg)
+  it.each([
+    ['image/jpeg', [255,216,255,224,0,1]],
+    ['image/png', [137,80,78,71,13,10,26,10]],
+    ['image/webp', [...Buffer.from('RIFF'),0,0,0,0,...Buffer.from('WEBP')]],
+  ])('accepts the supported %s signature', (type, signature) => {
+    const bytes=Buffer.from(signature)
+    expect(imageInput({type,data:bytes.toString('base64')})).toEqual({bytes,type})
+  })
+  it.each(['constructor','toString','__proto__'])('rejects inherited property names with arbitrary bytes: %s', type => {
+    expect(()=>imageInput({type,data:Buffer.from('not an image').toString('base64')})).toThrow()
   })
 })
 
