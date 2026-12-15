@@ -75,3 +75,16 @@ it('shows price on request instead of zero for an invalid legacy value',async()=
  expect(screen.getByText('Sob consulta')).toBeTruthy();
  expect(screen.queryByText(/R\$/)).toBeNull();
 });
+
+it.each(['success', 'missing', 'offline'])('reserves detail space only while loading (%s)', async outcome => {
+  let resolve, reject
+  axios.get.mockReturnValueOnce(new Promise((ok, fail) => { resolve = ok; reject = fail }))
+  await setup()
+  const main = screen.getByRole('main')
+  expect(main.classList.contains('is-loading')).toBe(true)
+  if (outcome === 'success') resolve({ data: property })
+  else reject(Object.assign(new Error(), { code: outcome === 'missing' ? 'PROPERTY_NOT_FOUND' : 'NETWORK' }))
+  await waitFor(() => expect(main.classList.contains('is-loading')).toBe(false))
+  if (outcome === 'offline') expect(screen.getByRole('alert')).toBeTruthy()
+  else expect(screen.getByRole('heading', { name: outcome === 'success' ? property.nome : 'Imóvel não encontrado.' })).toBeTruthy()
+})
