@@ -207,6 +207,8 @@ describe('Novo imóvel', () => {
   const confirm=vi.spyOn(window,'confirm').mockReturnValue(mode==='discard')
   if(mode!=='empty') {
    await edit()
+   expect(scroll).toHaveBeenCalledExactlyOnceWith({block:'start'})
+   scroll.mockClear()
    await fireEvent.update(input,'Rascunho')
   }
   button.focus()
@@ -221,6 +223,36 @@ describe('Novo imóvel', () => {
    expect(document.activeElement).toBe(input)
    expect(scroll).toHaveBeenCalledExactlyOnceWith({block:'start'})
   }
+  expect(writes()).toHaveLength(0)
+ })
+})
+
+describe('Editar imóvel', () => {
+ it.each(['clean', 'discard', 'keep'])('only focuses the loaded property after an accepted edit (%s)', async mode => {
+  await setup()
+  const button=await screen.findByRole('button',{name:'Editar '+property.nome})
+  const input=screen.getByLabelText('Nome do imóvel')
+  const editor=document.querySelector('.admin-editor')
+  const scroll=vi.fn()
+  editor.scrollIntoView=scroll
+  const confirm=vi.spyOn(window,'confirm').mockReturnValue(mode==='discard')
+  const search=screen.getByRole('searchbox')
+  await fireEvent.update(search,'sintético')
+  if(mode!=='clean') await fireEvent.update(input,'Rascunho local')
+  button.focus()
+  await fireEvent.click(button)
+  expect(confirm).toHaveBeenCalledTimes(mode==='clean'?0:1)
+  if(mode==='keep') {
+   expect(input.value).toBe('Rascunho local')
+   expect(document.activeElement).toBe(button)
+   expect(scroll).not.toHaveBeenCalled()
+  } else {
+   expect(screen.getByRole('heading',{name:'Editar imóvel'})).toBeTruthy()
+   expect(input.value).toBe(property.nome)
+   expect(document.activeElement).toBe(input)
+   expect(scroll).toHaveBeenCalledExactlyOnceWith({block:'start'})
+  }
+  expect(search.value).toBe('sintético')
   expect(writes()).toHaveLength(0)
  })
 })

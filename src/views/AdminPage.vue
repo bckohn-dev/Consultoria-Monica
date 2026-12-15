@@ -91,8 +91,10 @@ async function load() {
 }
 const editor = ref(null)
 const nameInput = ref(null)
-async function startNewProperty() {
-  if (!create()) return
+function startNewProperty() {
+  if (create()) return focusEditor()
+}
+async function focusEditor() {
   await nextTick()
   nameInput.value?.focus({ preventScroll: true })
   editor.value?.scrollIntoView?.({ block: 'start' })
@@ -115,6 +117,7 @@ function edit(item) {
   form.value.destaque=propertyFlag(item.destaque);form.value.destaqueOrdem=Number(item.destaqueOrdem??0)
   photos.value=[...new Set([item.foto,...(Array.isArray(item.fotos)?item.fotos:[])].filter(url=>url && url !== '/default-placeholder.jpg'))]
   baseline.value=snapshot();error.value='';message.value=''
+  return focusEditor()
 }
 function makeCover(index) { if(mutationsLocked.value)return;const [url]=photos.value.splice(index,1);photos.value.unshift(url) }
 function removePhoto(index) { if(mutationsLocked.value)return;photos.value.splice(index,1) }
