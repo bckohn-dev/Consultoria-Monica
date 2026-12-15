@@ -4,7 +4,7 @@
     <main class="admin-shell">
       <div class="admin-page-heading"><div><h1>Seu catálogo, organizado.</h1><p class="admin-muted">Cadastre, edite e acompanhe seus imóveis em um só lugar.</p></div><router-link to="/catalogo" class="back-link" target="_blank">Ver catálogo <ArrowUpRight :size="17" aria-hidden="true" /></router-link></div>
       <p v-if="preview" class="admin-environment"><FlaskConical :size="19" aria-hidden="true" /><span><strong>Ambiente de teste.</strong> Alterações aqui não modificam os imóveis do site em produção.</span></p>
-      <section class="admin-publication" aria-label="Publicação do catálogo"><p>Salve suas alterações e publique quando estiver tudo pronto. O site mantém a última versão até a nova publicação terminar.</p><button class="button-primary" :disabled="!publishEnabled || dirty || mutationsLocked" @click="publish">{{ publishing ? 'Solicitando publicação…' : 'Publicar catálogo' }}</button><small v-if="!publishEnabled">A publicação precisa ser configurada neste ambiente.</small><small v-else-if="dirty">Salve ou cancele as alterações antes de publicar.</small></section>
+      <section class="admin-publication" aria-label="Publicação do catálogo"><p v-if="!catalogReady">Aguarde a leitura do catálogo para conferir a disponibilidade da publicação.</p><p v-else-if="!publishEnabled">Você pode salvar rascunhos aqui. O catálogo público mantém a última versão publicada.</p><p v-else>Salve suas alterações e publique quando estiver tudo pronto. O site mantém a última versão até a nova publicação terminar.</p><button class="button-primary" :disabled="!publishEnabled || dirty || mutationsLocked" @click="publish">{{ publishing ? 'Solicitando publicação…' : 'Publicar catálogo' }}</button><small v-if="catalogReady && !publishEnabled">Publicação indisponível neste ambiente.</small><small v-else-if="catalogReady && dirty">Salve ou cancele as alterações antes de publicar.</small></section>
       <p v-if="message" class="admin-feedback" role="status">{{ message }}</p>
       <p v-if="error" class="admin-feedback error" role="alert">{{ error }}</p>
       <div class="admin-layout">
@@ -151,6 +151,14 @@ async function upload(event) {
   }catch(e){error.value=e.message}
   finally{uploading.value=false}
 }
+function savedMessage(action) {
+  const removed = action === 'delete'
+  const result = removed ? 'Exclusão salva.' : 'Imóvel salvo.'
+  const next = publishEnabled.value
+    ? 'Clique em Publicar catálogo para atualizar o site.'
+    : 'O catálogo público não mudou. A publicação está indisponível neste ambiente.'
+  return result + ' ' + next + (removed ? ' As fotos e uma cópia de segurança foram preservadas.' : '')
+}
 async function save(){
   if(mutationsLocked.value)return
   error.value='';message.value=''
@@ -168,7 +176,7 @@ async function save(){
     }
     baseline.value=snapshot()
     const reloaded=await load()
-    message.value=reloaded ? 'Imóvel salvo. Clique em Publicar catálogo para atualizar o site.' : 'Imóvel salvo, mas não foi possível recarregar a lista. Tente carregar a lista novamente antes de continuar.'
+    message.value=reloaded ? savedMessage('save') : 'Imóvel salvo, mas não foi possível recarregar a lista. Tente carregar a lista novamente antes de continuar.'
   }catch(e){error.value=e.message}
   finally{saving.value=false}
 }
@@ -181,7 +189,7 @@ async function remove(item){
     await adminRequest('delete',{params:{id:item.docId}})
     if(editing.value===item.docId){editing.value=null;form.value=empty();photos.value=[];baseline.value=snapshot()}
     const reloaded=await load()
-    message.value=reloaded ? 'Exclusão salva. Clique em Publicar catálogo para retirar o imóvel do site. As fotos e uma cópia de segurança foram preservadas.' : 'Exclusão salva, mas não foi possível recarregar a lista. Tente carregar a lista novamente antes de continuar.'
+    message.value=reloaded ? savedMessage('delete') : 'Exclusão salva, mas não foi possível recarregar a lista. Tente carregar a lista novamente antes de continuar.'
   }catch(e){error.value=e.message}
   finally{saving.value=false}
 }

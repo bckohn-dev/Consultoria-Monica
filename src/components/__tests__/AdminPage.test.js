@@ -36,7 +36,7 @@ describe('Painel administrativo',()=>{
       params:{id:'original-doc'},
       data:expect.objectContaining({nome:'Apartamento atualizado',foto:property.foto,fotos:[property.foto,...property.fotos]})
     })))
-    expect(await screen.findByText('Imóvel salvo. Clique em Publicar catálogo para atualizar o site.')).toBeTruthy()
+    expect(await screen.findByText('Imóvel salvo. O catálogo público não mudou. A publicação está indisponível neste ambiente.')).toBeTruthy()
   })
   it('creates with the preset cover when no photos are uploaded',async()=>{
     await setup()
@@ -46,7 +46,7 @@ describe('Painel administrativo',()=>{
     await fireEvent.update(screen.getByLabelText('Área máxima (m²)'),'40')
     await fireEvent.click(screen.getByRole('button',{name:'Salvar imóvel'}))
     await waitFor(()=>expect(request).toHaveBeenCalledWith('post',expect.objectContaining({data:expect.objectContaining({foto:'/default-placeholder.jpg',fotos:[]})})))
-    expect(await screen.findByText('Imóvel salvo. Clique em Publicar catálogo para atualizar o site.')).toBeTruthy()
+    expect(await screen.findByText('Imóvel salvo. O catálogo público não mudou. A publicação está indisponível neste ambiente.')).toBeTruthy()
   })
 })
 
@@ -83,7 +83,7 @@ describe('Admin editing safeguards',()=>{
     await fireEvent.click(screen.getByRole('button',{name:'Salvar imóvel'}))
     expect((await screen.findByRole('alert')).textContent).toContain('Falha de teste ao salvar')
     expect(screen.getByLabelText('Nome do imóvel').value).toBe('Preservar edição')
-    expect(screen.queryByText('Imóvel salvo. Clique em Publicar catálogo para atualizar o site.')).toBeNull()
+    expect(screen.queryByText('Imóvel salvo. O catálogo público não mudou. A publicação está indisponível neste ambiente.')).toBeNull()
   })
   it('changes cover order without uploading or losing existing photos',async()=>{
     await setup()
@@ -162,3 +162,18 @@ describe('Unknown numeric values in legacy drafts', () => {
   await waitFor(()=>expect(request).toHaveBeenCalledWith('patch',expect.objectContaining({data:expect.objectContaining({preco:0})})));
  });
 });
+
+it.each([true,false])('only recommends publishing when available after saving or removing (%s)',async enabled=>{
+  request.mockResolvedValue({preview:true,publishEnabled:enabled,imoveis:[property]})
+  vi.spyOn(window,'confirm').mockReturnValue(true)
+  await setup()
+  await fireEvent.click(await screen.findByRole('button',{name:'Editar Apartamento atual'}))
+  await fireEvent.click(screen.getByRole('button',{name:'Salvar imóvel'}))
+  const saved=await screen.findByText(/^Imóvel salvo\./)
+  expect(saved.textContent.includes('Clique em Publicar catálogo')).toBe(enabled)
+  await fireEvent.click(screen.getByRole('button',{name:'Excluir Apartamento atual'}))
+  const deleted=await screen.findByText(/^Exclusão salva\./)
+  expect(deleted.textContent.includes('Clique em Publicar catálogo')).toBe(enabled)
+  expect(deleted.textContent).toContain('cópia de segurança')
+  expect(screen.getByRole('button',{name:'Publicar catálogo'}).disabled).toBe(!enabled)
+})
