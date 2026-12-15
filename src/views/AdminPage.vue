@@ -9,7 +9,7 @@
       <p v-if="error" class="admin-feedback error" role="alert">{{ error }}</p>
       <div class="admin-layout">
         <section class="admin-list-panel" aria-label="Imóveis cadastrados">
-          <div class="admin-list-heading"><h2>Imóveis <span>{{ items.length }}</span></h2><button class="button-primary" :disabled="mutationsLocked" @click="create">Novo imóvel <Plus :size="17" aria-hidden="true" /></button></div>
+          <div class="admin-list-heading"><h2>Imóveis <span>{{ items.length }}</span></h2><button class="button-primary" :disabled="mutationsLocked" @click="startNewProperty">Novo imóvel <Plus :size="17" aria-hidden="true" /></button></div>
           <label class="admin-search">Buscar no catálogo<input v-model="search" placeholder="Nome do imóvel" type="search" /></label>
           <p v-if="loading" class="state-box" role="status">Carregando catálogo…</p>
           <div v-else-if="!catalogReady" class="state-box"><p>Não foi possível carregar o catálogo.</p><button type="button" class="button-primary" @click="load">Tentar novamente</button></div>
@@ -22,11 +22,11 @@
             <button class="admin-icon-button danger" :disabled="mutationsLocked" @click="remove(item)" :aria-label="'Excluir ' + item.nome"><Trash2 :size="18" /></button>
           </article>
         </section>
-        <section class="admin-editor" aria-labelledby="editor-title">
+        <section ref="editor" class="admin-editor" aria-labelledby="editor-title">
           <div class="admin-editor-heading"><div><p class="eyebrow">{{ editing ? 'ATUALIZAR INFORMAÇÕES' : 'UM NOVO ENDEREÇO' }}</p><h2 id="editor-title">{{ editing ? 'Editar imóvel' : 'Novo imóvel' }}</h2></div><span v-if="dirty" class="admin-unsaved">Não salvo</span></div>
           <form class="admin-form" @submit.prevent="save">
             <fieldset :disabled="mutationsLocked">
-              <label>Nome do imóvel<input v-model="form.nome" maxlength="120" required /></label>
+              <label>Nome do imóvel<input ref="nameInput" v-model="form.nome" maxlength="120" required /></label>
               <div class="admin-form-grid">
                 <label>Preço a partir de (R$)<input v-model.number="form.preco" type="number" min="0" step="0.01" required /></label>
                 <label>Quartos<input v-model.number="form.quartos" type="number" min="0" max="50" step="1" required /></label>
@@ -57,7 +57,7 @@
 import { propertyFlag } from '../../shared/propertyFlags.js'
 import { propertyNumber } from '../../shared/propertyNumbers.js'
 import { formatPropertyPrice as money } from '../utils/propertyFormat.js'
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { signOut } from 'firebase/auth'
 import { adminAuth, adminRequest, prepareImage } from '../services/adminApi'
@@ -89,9 +89,18 @@ async function load() {
   } catch(e) {error.value=e.message; return false}
   finally {loading.value=false}
 }
+const editor = ref(null)
+const nameInput = ref(null)
+async function startNewProperty() {
+  if (!create()) return
+  await nextTick()
+  nameInput.value?.focus({ preventScroll: true })
+  editor.value?.scrollIntoView?.({ block: 'start' })
+}
 function create() {
   if(mutationsLocked.value || !mayDiscard())return
   editing.value=null; form.value=empty();photos.value=[];baseline.value=snapshot();error.value='';message.value=''
+  return true
 }
 function edit(item) {
   if(mutationsLocked.value || !mayDiscard())return

@@ -194,3 +194,33 @@ describe('Confirmed writes followed by a failed catalog refresh',()=>{
   expect(writes()).toHaveLength(1)
  });
 });
+
+describe('Novo imóvel', () => {
+ it.each(['empty', 'discard', 'keep'])('moves to the editor only after starting a draft (%s)', async mode => {
+  await setup()
+  await screen.findByRole('button',{name:'Editar '+property.nome})
+  const input=screen.getByLabelText('Nome do imóvel')
+  const button=screen.getByRole('button',{name:'Novo imóvel'})
+  const editor=document.querySelector('.admin-editor')
+  const scroll=vi.fn()
+  editor.scrollIntoView=scroll
+  const confirm=vi.spyOn(window,'confirm').mockReturnValue(mode==='discard')
+  if(mode!=='empty') {
+   await edit()
+   await fireEvent.update(input,'Rascunho')
+  }
+  button.focus()
+  await fireEvent.click(button)
+  expect(confirm).toHaveBeenCalledTimes(mode==='empty'?0:1)
+  if(mode==='keep') {
+   expect(input.value).toBe('Rascunho')
+   expect(scroll).not.toHaveBeenCalled()
+   expect(document.activeElement).toBe(button)
+  } else {
+   expect(input.value).toBe('')
+   expect(document.activeElement).toBe(input)
+   expect(scroll).toHaveBeenCalledExactlyOnceWith({block:'start'})
+  }
+  expect(writes()).toHaveLength(0)
+ })
+})
