@@ -78,12 +78,24 @@ const mutationsLocked=computed(()=>!catalogReady.value || operationPending.value
 const filtered=computed(()=>catalogReady.value ? items.value.filter(item=>String(item.nome||'').toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR'))) : [])
 function imageFallback(e) { e.target.onerror=null; if(!e.target.src.endsWith('/default-placeholder.jpg'))e.target.src='/default-placeholder.jpg' }
 function mayDiscard() { return !dirty.value || window.confirm('Você tem alterações não salvas. Deseja descartá-las?') }
+const byName=(a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR')
+function applySaved(result,id,created){
+  const changes=result?.changes
+  if(result?.id!==id || !changes || typeof changes.nome!=='string' || !Array.isArray(changes.fotos))return load()
+  const index=items.value.findIndex(item=>item.docId===id)
+  if(created !== (index<0))return load()
+  const item={...items.value[index],...changes,docId:id}
+  if(created)items.value.push(item)
+  else items.value[index]=item
+  items.value.sort(byName)
+  return true
+}
 async function load() {
   catalogReady.value=false;loading.value=true;error.value='';message.value=''
   try {
     const data=await adminRequest()
     publishEnabled.value=data.publishEnabled === true; preview.value=data.preview; uploadsEnabled.value=data.uploadsEnabled !== false
-    items.value=data.imoveis.sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'))
+    items.value=data.imoveis.sort(byName)
     catalogReady.value=true
     return true
   } catch(e) {error.value=e.message; return false}
@@ -167,15 +179,17 @@ async function save(){
   saving.value=true
   try{
     const data={...form.value,foto:photos.value[0] || '/default-placeholder.jpg',fotos:[...photos.value]}
-    if(editing.value) await adminRequest('patch',{params:{id:editing.value},data})
+    const created=!editing.value
+    let result
+    if(!created) result=await adminRequest('patch',{params:{id:editing.value},data})
     else{
       const slug=form.value.nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'imovel'
       data.id=slug+'-'+crypto.randomUUID().slice(0,8)
-      await adminRequest('post',{data})
+      result=await adminRequest('post',{data})
       editing.value=data.id
     }
     baseline.value=snapshot()
-    const reloaded=await load()
+    const reloaded=await applySaved(result,editing.value,created)
     message.value=reloaded ? savedMessage('save') : 'Imóvel salvo, mas não foi possível recarregar a lista. Tente carregar a lista novamente antes de continuar.'
   }catch(e){error.value=e.message}
   finally{saving.value=false}
@@ -186,9 +200,11 @@ async function remove(item){
   if(!mayDiscard() || !window.confirm('Excluir “'+item.nome+'” do catálogo? Uma cópia será guardada para recuperação.'))return
   saving.value=true;error.value='';message.value=''
   try{
-    await adminRequest('delete',{params:{id:item.docId}})
+    const result=await adminRequest('delete',{params:{id:item.docId}})
     if(editing.value===item.docId){editing.value=null;form.value=empty();photos.value=[];baseline.value=snapshot()}
-    const reloaded=await load()
+    const confirmed=result?.deletedId===item.docId && result.ok===true
+    if(confirmed)items.value=items.value.filter(entry=>entry.docId!==item.docId)
+    const reloaded=confirmed || await load()
     message.value=reloaded ? savedMessage('delete') : 'Exclusão salva, mas não foi possível recarregar a lista. Tente carregar a lista novamente antes de continuar.'
   }catch(e){error.value=e.message}
   finally{saving.value=false}

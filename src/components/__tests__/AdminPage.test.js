@@ -177,3 +177,26 @@ it.each([true,false])('only recommends publishing when available after saving or
   expect(deleted.textContent).toContain('cópia de segurança')
   expect(screen.getByRole('button',{name:'Publicar catálogo'}).disabled).toBe(!enabled)
 })
+
+it('updates the normalized list after create, edit and delete with just one list read',async()=>{
+  vi.spyOn(window,'confirm').mockReturnValue(true)
+  request.mockImplementation(async(method,options)=>{
+    if(!method)return {preview:true,imoveis:[property]}
+    if(method==='delete')return {ok:true,deletedId:options.params.id}
+    return {ok:true,id:options.params?.id ?? options.data.id,changes:{...options.data,nome:options.data.nome.trim()}}
+  })
+  await setup()
+  await screen.findByRole('button',{name:'Editar Apartamento atual'})
+  await fireEvent.update(screen.getByLabelText('Nome do imóvel'),' Novo teste ')
+  await fireEvent.update(screen.getByLabelText('Área mínima (m²)'),'30')
+  await fireEvent.update(screen.getByLabelText('Área máxima (m²)'),'40')
+  await fireEvent.click(screen.getByRole('button',{name:'Salvar imóvel'}))
+  await screen.findByRole('button',{name:'Editar Novo teste'})
+  await fireEvent.update(screen.getByLabelText('Nome do imóvel'),'Renomeado')
+  await fireEvent.click(screen.getByRole('button',{name:'Salvar imóvel'}))
+  await fireEvent.click(await screen.findByRole('button',{name:'Excluir Renomeado'}))
+  await screen.findByText(/Exclusão salva/)
+  expect(screen.queryByRole('button',{name:'Editar Renomeado'})).toBeNull()
+  expect(screen.getByRole('button',{name:'Editar Apartamento atual'})).toBeTruthy()
+  expect(request.mock.calls.map(([method])=>method)).toEqual([undefined,'post','patch','delete'])
+})

@@ -6,7 +6,7 @@ const mocks=vi.hoisted(()=>({
 vi.mock('../../api/_adminAccess.js',()=>({requireAdmin:mocks.requireAdmin}))
 vi.mock('../../api/_firebaseAdmin.js',()=>({
   db:{collection:mocks.collection,runTransaction:async fn=>fn({get:mocks.transactionGet,set:mocks.transactionSet,delete:mocks.transactionDelete})},
-  storage:{bucket:()=>({name:'test-bucket',file:()=>({save:mocks.save})})}
+  storage:{bucket:name=>({name,file:()=>({save:mocks.save})})}
 }))
 import handler from '../../api/admin.js'
 import { propertyInput,imageInput } from '../../api/_propertyValidation.js'
@@ -14,6 +14,7 @@ const valid=()=>({id:'new-home',nome:'Apartamento',descricao:'Descrição',preco
 function response(){return {setHeader:vi.fn(),status:vi.fn().mockReturnThis(),json:vi.fn()}}
 beforeEach(()=>{
   vi.clearAllMocks();vi.stubEnv('VERCEL_ENV','preview')
+  vi.stubEnv('FIREBASE_STORAGE_BUCKET','catalogo-imoveis-dev.firebasestorage.app')
   mocks.requireAdmin.mockResolvedValue({uid:'owner',email:'owner@example.com'})
   mocks.collection.mockReturnValue({doc:vi.fn(id=>({id,create:mocks.create,update:mocks.update}))})
   mocks.create.mockResolvedValue();mocks.update.mockResolvedValue()
@@ -73,11 +74,13 @@ describe('Protected admin API',()=>{
     expect(res.status).toHaveBeenCalledWith(201)
     expect(mocks.collection).toHaveBeenCalledWith('imoveis_preview')
     expect(mocks.collection).not.toHaveBeenCalledWith('imoveis')
+    expect(res.json).toHaveBeenCalledWith({id:'new-home',changes:valid()})
     expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({id:'new-home',nome:'Apartamento'}))
   })
   it('updates managed fields without replacing the document or its public ID',async()=>{
     const res=response();await handler({method:'PATCH',query:{id:'existing'},body:{...valid(),id:'changed'}},res)
     expect(res.status).toHaveBeenCalledWith(200);expect(mocks.create).not.toHaveBeenCalled()
+    expect(res.json).toHaveBeenCalledWith({ok:true,id:"existing",changes:propertyInput(valid())})
     expect(mocks.update.mock.calls[0][0].id).toBeUndefined()
   })
   it('returns conflict on duplicate instead of overwriting existing records',async()=>{
@@ -135,3 +138,19 @@ it('denies unauthorized publication before touching the database or hook',async(
  const res=response();await handler({method:'POST',query:{action:'publish'}},res);
  expect(res.status).toHaveBeenCalledWith(403);expect(mocks.collection).not.toHaveBeenCalled();
 });
+
+it.each([[undefined,'catalogo-imoveis-dev.firebasestorage.app'],['true','catalogo-imoveis.appspot.com'],['true',undefined]])('denies unsafe Dev upload settings %s %s',async(flag,bucket)=>{
+ vi.stubEnv('FIREBASE_STORAGE_ENABLED',flag)
+ vi.stubEnv('FIREBASE_STORAGE_BUCKET',bucket)
+ const res=response()
+ await handler({method:'POST',query:{action:'upload'},body:{}},res)
+ expect(res.status).toHaveBeenCalledWith(503)
+ expect(mocks.save).not.toHaveBeenCalled()
+})
+it('passes through the remaining wait in seconds',async()=>{
+ const {limitAdminWrites}=await import('../../api/_adminRateLimit.js')
+ limitAdminWrites.mockRejectedValueOnce(Object.assign(new Error('Aguarde'),{status:429,retryAfter:27}))
+ const res=response()
+ await handler({method:'POST',query:{},body:valid()},res)
+ expect(res.setHeader).toHaveBeenCalledWith('Retry-After','27')
+})
