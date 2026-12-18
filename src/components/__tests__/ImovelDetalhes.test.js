@@ -39,3 +39,52 @@ describe('Detalhes do imóvel', () => {
     expect(axios.get).toHaveBeenCalledTimes(2)
   })
 })
+
+it('shows absent amenities correctly for legacy false strings',async()=>{
+ axios.get.mockResolvedValue({data:{...property,vagaGaragem:'false',garagem:true,suite:'false'}});
+ await setup();
+ await screen.findByRole('heading',{name:property.nome});
+ expect(screen.getByText('Sem vaga')).toBeTruthy();
+ expect(screen.getByText('Sem suíte')).toBeTruthy();
+ expect(screen.queryByText('Com vaga')).toBeNull();
+});
+
+
+it('falls back to the legacy area when the published range is null',async()=>{
+ axios.get.mockResolvedValue({data:{...property,areaMin:null,areaMax:null,area:75}});
+ await setup();await screen.findByRole('heading',{name:property.nome});
+ expect(screen.getByText('75 m²')).toBeTruthy();
+ expect(screen.queryByText(/null/)).toBeNull();
+});
+it('shows area on request when neither range nor legacy value is known',async()=>{
+ axios.get.mockResolvedValue({data:{...property,areaMin:null,areaMax:null}});
+ await setup();await screen.findByRole('heading',{name:property.nome});
+ expect(screen.getByText('Sob consulta')).toBeTruthy();
+ expect(screen.queryByText(/null/)).toBeNull();
+});
+
+
+it('normalizes an equal legacy numeric range without duplicating the area',async()=>{
+ axios.get.mockResolvedValue({data:{...property,areaMin:'40',areaMax:40}});
+ await setup();await screen.findByRole('heading',{name:property.nome});
+ expect(screen.getByText('40 m²')).toBeTruthy();
+});
+it('shows price on request instead of zero for an invalid legacy value',async()=>{
+ axios.get.mockResolvedValue({data:{...property,preco:false}});
+ await setup();await screen.findByRole('heading',{name:property.nome});
+ expect(screen.getByText('Sob consulta')).toBeTruthy();
+ expect(screen.queryByText(/R\$/)).toBeNull();
+});
+
+it.each(['success', 'missing', 'offline'])('reserves detail space only while loading (%s)', async outcome => {
+  let resolve, reject
+  axios.get.mockReturnValueOnce(new Promise((ok, fail) => { resolve = ok; reject = fail }))
+  await setup()
+  const main = screen.getByRole('main')
+  expect(main.classList.contains('is-loading')).toBe(true)
+  if (outcome === 'success') resolve({ data: property })
+  else reject(Object.assign(new Error(), { code: outcome === 'missing' ? 'PROPERTY_NOT_FOUND' : 'NETWORK' }))
+  await waitFor(() => expect(main.classList.contains('is-loading')).toBe(false))
+  if (outcome === 'offline') expect(screen.getByRole('alert')).toBeTruthy()
+  else expect(screen.getByRole('heading', { name: outcome === 'success' ? property.nome : 'Imóvel não encontrado.' })).toBeTruthy()
+})

@@ -5,13 +5,13 @@
       <div><p class="eyebrow">IMÓVEIS PARA O SEU MOMENTO</p><h2 id="catalog-title">Seu próximo endereço começa aqui.</h2></div>
       <p>Explore as opções e encontre o espaço que combina com você.</p>
     </div>
-    <form class="search-panel" @submit.prevent="buscarImoveis">
+    <form ref="searchForm" class="search-panel" @submit.prevent="buscarImoveis">
       <div class="search-toolbar"><SlidersHorizontal :size="17" aria-hidden="true" /><strong>Refine sua busca</strong><span>Os resultados são atualizados ao filtrar.</span></div>
-      <label>Quartos<select v-model="filtros.quartos" @change="buscarImoveis"><option value="">Todos</option><option value="1">1 quarto</option><option value="2">2 quartos</option><option value="3">3 ou mais</option></select></label>
-      <label>Garagem<select v-model="filtros.garagem" @change="buscarImoveis"><option value="">Todas</option><option value="true">Com garagem</option><option value="false">Sem garagem</option></select></label>
-      <label>Suíte<select v-model="filtros.suite" @change="buscarImoveis"><option value="">Todas</option><option value="true">Com suíte</option><option value="false">Sem suíte</option></select></label>
-      <label>Preço mínimo (R$)<input v-model="filtros.precoMin" type="number" inputmode="numeric" min="0" step="any" :aria-invalid="Boolean(validacao)" :aria-describedby="validacao ? 'price-error' : undefined" placeholder="Sem mínimo" @input="agendarBusca" /></label>
-      <label>Preço máximo (R$)<input v-model="filtros.precoMax" type="number" inputmode="numeric" min="0" step="any" :aria-invalid="Boolean(validacao)" :aria-describedby="validacao ? 'price-error' : undefined" placeholder="Sem máximo" @input="agendarBusca" /></label>
+      <label>Quartos<select name="quartos" v-model="filtros.quartos" @change="buscarImoveis"><option value="">Todos</option><option value="1">1 quarto</option><option value="2">2 quartos</option><option value="3">3 ou mais</option></select></label>
+      <label>Garagem<select name="garagem" v-model="filtros.garagem" @change="buscarImoveis"><option value="">Todas</option><option value="true">Com garagem</option><option value="false">Sem garagem</option></select></label>
+      <label>Suíte<select name="suite" v-model="filtros.suite" @change="buscarImoveis"><option value="">Todas</option><option value="true">Com suíte</option><option value="false">Sem suíte</option></select></label>
+      <label>Preço mínimo (R$)<input name="precoMin" v-model="filtros.precoMin" type="number" inputmode="numeric" min="0" step="any" :aria-invalid="Boolean(validacao)" :aria-describedby="validacao ? 'price-error' : undefined" placeholder="Sem mínimo" @input="agendarBusca" /></label>
+      <label>Preço máximo (R$)<input name="precoMax" v-model="filtros.precoMax" type="number" inputmode="numeric" min="0" step="any" :aria-invalid="Boolean(validacao)" :aria-describedby="validacao ? 'price-error' : undefined" placeholder="Sem máximo" @input="agendarBusca" /></label>
       <div class="search-actions"><button type="submit" class="button-primary"><Search :size="17" aria-hidden="true" />Buscar imóveis</button>
       <button type="button" class="clear-filters" :disabled="!filtrosAtivos.length" @click="resetarFiltros">Limpar filtros</button></div>
     </form>
@@ -28,12 +28,14 @@
   </section>
 </template>
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { catalogApi as axios } from '../services/catalogApi.js'
 import ImovelCard from './ImovelCard.vue'
+import { propertyNumber } from '../../shared/propertyNumbers.js'
 import { Search, SlidersHorizontal, X } from 'lucide-vue-next'
 defineProps({ showHeading: { type: Boolean, default: true } })
 const vazio = () => ({ quartos: '', precoMin: '', precoMax: '', garagem: '', suite: '' })
+const searchForm = ref(null)
 const imoveis = ref([]), filtros = ref(vazio()), loading = ref(false), error = ref(null), validacao = ref(''), ordem = ref('')
 const filtrosAtivos = computed(() => {
   const f = filtros.value
@@ -46,11 +48,17 @@ const filtrosAtivos = computed(() => {
     { key: 'precoMax', label: `Até ${currency(f.precoMax)}` },
   ].filter(item => f[item.key] !== '')
 })
-function removerFiltro(key) { filtros.value[key] = ''; buscarImoveis() }
+function removerFiltro(key) {
+  filtros.value[key] = ''
+  buscarImoveis()
+  focarFiltro(key)
+}
+// Clearing/removing a filter disables or removes its trigger; focus a stable field.
+function focarFiltro(key) { nextTick(() => searchForm.value?.elements.namedItem(key)?.focus()) }
 let timer, controller, request = 0
 const ordenados = computed(() => {
   if (!ordem.value) return imoveis.value
-  const price = item => item.preco !== '' && item.preco != null && Number.isFinite(Number(item.preco)) ? Number(item.preco) : null
+  const price = item => propertyNumber(item.preco)
   return [...imoveis.value].sort((a,b) => {
     const x = price(a), y = price(b)
     if (x === null) return y === null ? 0 : 1
@@ -90,7 +98,7 @@ async function buscarImoveis() {
     if (current === request) loading.value = false
   }
 }
-function resetarFiltros() { filtros.value = vazio(); buscarImoveis() }
+function resetarFiltros() { filtros.value = vazio(); buscarImoveis(); focarFiltro('quartos') }
 onMounted(buscarImoveis)
 onBeforeUnmount(() => { clearTimeout(timer); request++; controller?.abort() })
 </script>

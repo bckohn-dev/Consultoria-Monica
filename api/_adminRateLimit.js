@@ -9,7 +9,10 @@ export async function limitAdminWrites(db, uid, now = Date.now()) {
     const previous = snapshot?.exists ? snapshot.data() : {};
     const fresh = Number.isFinite(previous.start) && now - previous.start >= 0 && now - previous.start < 60000;
     const count = fresh ? Number(previous.count || 0) : 0;
-    if (count >= 60) throw Object.assign(new Error('Limite de operações atingido. Aguarde um minuto.'), {status:429});
+    if (count >= 60) {
+      const retryAfter = Math.ceil((previous.start + 60000 - now) / 1000);
+      throw Object.assign(new Error('Limite de operações atingido. Aguarde ' + retryAfter + ' s.'), {status:429, retryAfter});
+    }
     tx.set(reference, { start: fresh ? previous.start : now, count: count + 1 });
   });
 }

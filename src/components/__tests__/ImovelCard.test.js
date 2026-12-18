@@ -86,3 +86,36 @@ it('renders injected markup as text without creating executable elements', () =>
  expect(container.querySelector('script')).toBeNull()
  expect(container.querySelector('img[onerror]')).toBeNull()
 })
+
+it('does not advertise a garage or suite when legacy values say false', () => {
+ const {getByText,queryByText}=render(ImovelCard,{
+  props:{imovel:{...mockImovel,vagaGaragem:'false',garagem:true,suite:'false'}},
+  global:{plugins:[router]},
+ });
+ expect(getByText('Sem garagem')).toBeTruthy();
+ expect(getByText('Sem suíte')).toBeTruthy();
+ expect(queryByText('Com garagem')).toBeNull();
+ expect(queryByText('Com suíte')).toBeNull();
+});
+
+
+it.each([{preco:'   '}, {preco:false}, {preco:[]}])('shows price on request for an unknown numeric value: $preco', ({preco}) => {
+ const {getByText,queryByText}=render(ImovelCard,{props:{imovel:{...mockImovel,preco}},global:{plugins:[router]}});
+ expect(getByText('Sob consulta')).toBeTruthy();
+ expect(queryByText(/R\$/)).toBeNull();
+});
+
+
+it.each([
+ {areaMin:'40',areaMax:40,area:80,expected:'40 m²'},
+ {areaMin:null,areaMax:null,area:75,expected:'75 m²'},
+ {areaMin:'',areaMax:'',area:75,expected:'75 m²'},
+ {areaMin:null,areaMax:null,area:null,expected:'Área sob consulta'},
+])('keeps the area contract for $expected', ({expected,...area}) => {
+ const {getByText}=render(ImovelCard,{props:{imovel:{...mockImovel,...area}},global:{plugins:[router]}});
+ expect(getByText(expected)).toBeTruthy();
+});
+it('keeps an explicitly zero price distinct from an unknown price', () => {
+ const {getByText}=render(ImovelCard,{props:{imovel:{...mockImovel,preco:0}},global:{plugins:[router]}});
+ expect(getByText(/R\$\s*0,00/)).toBeTruthy();
+});

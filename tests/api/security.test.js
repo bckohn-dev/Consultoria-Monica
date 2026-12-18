@@ -16,7 +16,7 @@ describe('Attack regression tests',()=>{
   const db={collection:vi.fn(()=>({doc:vi.fn(()=>({}))})),runTransaction:async fn=>fn({get:async()=>({exists:!!state,data:()=>state}),set})}
   vi.stubEnv('VERCEL_ENV','preview')
   for(let n=0;n<60;n++) await limitAdminWrites(db,'owner',1000)
-  await expect(limitAdminWrites(db,'owner',1000)).rejects.toMatchObject({status:429})
+  await expect(limitAdminWrites(db,'owner',50500)).rejects.toMatchObject({status:429,retryAfter:11})
   expect(state.count).toBe(60)
   await limitAdminWrites(db,'owner',61001)
   expect(state.count).toBe(1)

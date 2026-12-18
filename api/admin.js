@@ -9,6 +9,15 @@ import { propertyInput, documentId, imageInput } from './_propertyValidation.js'
 import seedSnapshot from '../fixtures/catalogo-dev.json' with { type: 'json' };
 import { publicProperty } from './_publicProperty.js';
 
+function uploadBucket() {
+  const enabled = process.env.FIREBASE_STORAGE_ENABLED;
+  if (enabled !== 'true' && (isPreview() || enabled !== undefined)) return null;
+  const name = process.env.FIREBASE_STORAGE_BUCKET;
+  const allowed = isPreview() ? ['catalogo-imoveis-dev.firebasestorage.app']
+    : ['catalogo-imoveis.firebasestorage.app', 'catalogo-imoveis.appspot.com'];
+  return allowed.includes(name) ? name : null;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -20,7 +29,8 @@ export default async function handler(req, res) {
     const user = await requireAdmin(req);
     const collection = propertyCollection(db);
     const action = req.query?.action;
-    const uploadsEnabled = process.env.FIREBASE_STORAGE_ENABLED !== 'false';
+    const bucketName = uploadBucket();
+    const uploadsEnabled = Boolean(bucketName);
     if (req.method === 'GET') {
       if (action === 'session') return res.status(200).json({ email: user.email, preview: isPreview(), uploadsEnabled, publishEnabled: Boolean(publishHook()) });
       const snapshot = await collection.get();
@@ -48,7 +58,7 @@ export default async function handler(req, res) {
       if (!uploadsEnabled) return res.status(503).json({ error: 'O envio de novas fotos está indisponível neste ambiente de teste. Use a capa padrão.' });
       const { bytes, type } = imageInput(body);
       const ext = { 'image/jpeg':'jpg','image/png':'png','image/webp':'webp' }[type];
-      const bucket = storage.bucket();
+      const bucket = storage.bucket(bucketName);
       const path = imagePrefix() + randomUUID() + '.' + ext;
       const token = randomUUID();
       await bucket.file(path).save(bytes, { resumable: false, metadata: { contentType: type, cacheControl: 'public, max-age=31536000, immutable', metadata: { firebaseStorageDownloadTokens: token } } });
@@ -58,7 +68,7 @@ export default async function handler(req, res) {
       const id = documentId(body?.id);
       const data = propertyInput(body);
       await collection.doc(id).create({ ...data, id, updatedAt: FieldValue.serverTimestamp() });
-      return res.status(201).json({ id });
+      return res.status(201).json({ id, changes: { ...data, id } });
     }
     const id = documentId(req.query?.id);
     const reference = collection.doc(id);
@@ -66,7 +76,7 @@ export default async function handler(req, res) {
       const data = propertyInput(body);
       // Preserve existing IDs and fields not managed by this form.
       await reference.update({ ...data, updatedAt: FieldValue.serverTimestamp() });
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({ ok: true, id, changes: data });
     }
     // Delete only existing records; keep Storage files for recovery and shared images.
     await db.runTransaction(async transaction => {
@@ -76,12 +86,12 @@ export default async function handler(req, res) {
       transaction.set(archive, { originalId: doc.id, data: doc.data(), deletedAt: FieldValue.serverTimestamp(), deletedBy: user.uid });
       transaction.delete(reference);
     });
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, deletedId: id });
   } catch (error) {
     if (error.code === 6 || error.code === 'already-exists') return res.status(409).json({error:'Este identificador já existe. Escolha outro.'});
     if (error.code === 5 || error.code === 'not-found') return res.status(404).json({error:'Imóvel não encontrado.'});
     const status = error.status || 500;
-    if (status === 429) res.setHeader('Retry-After','60');
+    if (status === 429) res.setHeader('Retry-After',String(error.retryAfter || 60));
     if (status === 500) console.error('Falha na API administrativa:', error.code || 'internal');
     return res.status(status).json({ error: status === 500 ? 'Não foi possível concluir. Tente novamente.' : error.message });
   }

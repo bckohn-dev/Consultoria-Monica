@@ -14,6 +14,16 @@ export function releaseData(documents,now=Date.now()) {
 }
 export function releaseQuery(db) {return propertyCollection(db).limit(501);}
 export async function readOrInitializeRelease(db) {
+  for(let attempt=0;attempt<7;attempt++){
+    const release=await readBaseline(db);
+    const remaining=release.pendingUntil-Date.now();
+    if(!Number.isFinite(remaining) || remaining<=0) return release;
+    if(attempt===6) break;
+    await new Promise(resolve=>setTimeout(resolve,Math.min(remaining,5000)));
+  }
+  throw new Error('Publication still pending. Check the deployment before retrying.');
+}
+async function readBaseline(db) {
   const ref=releaseReference(db);
   // One-time migration captures the current public baseline. Later code deployments
   // always use this frozen release, never unapproved edits in the working collection.

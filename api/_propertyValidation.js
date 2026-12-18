@@ -48,6 +48,6 @@ export function imageInput(body) {
     'image/png': bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),
     'image/webp': bytes.subarray(0,4).toString() === 'RIFF' && bytes.subarray(8,12).toString() === 'WEBP',
   };
-  if (!types[body.type]) invalid('Use uma imagem JPG, PNG ou WebP válida.');
+  if (typeof body.type !== 'string' || !Object.hasOwn(types, body.type) || !types[body.type]) invalid('Use uma imagem JPG, PNG ou WebP válida.');
   return { bytes, type: body.type };
 }
