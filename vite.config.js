@@ -1,3 +1,4 @@
+import { visualPreview, visualPreviewPlugin } from './scripts/visualPreview.mjs';
 import { socialPages } from './scripts/socialPages.mjs';
 import { sitemapPlugin } from './scripts/catalogSitemap.mjs';
 import { defineConfig } from 'vite';
@@ -5,7 +6,7 @@ import vue from '@vitejs/plugin-vue';
 import path from 'path';
 
 export default defineConfig({
-  plugins: [vue(), sitemapPlugin(process.env.VERCEL_ENV), socialPages(process.env.VERCEL_ENV)],
+  plugins: [visualPreview(process.env) && visualPreviewPlugin(), vue(), sitemapPlugin(process.env.VERCEL_ENV), socialPages(process.env.VERCEL_ENV)],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

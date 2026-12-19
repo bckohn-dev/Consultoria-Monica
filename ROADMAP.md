@@ -12,3 +12,10 @@
 - [ ] Revisar licenças dos binários redistribuídos, dependências externas à aplicação, franquias, credenciais e retorno à versão anterior antes de qualquer decisão de publicação.
 
 O PR #24 continua independente deste lote. Reverter o commit do adaptador remove apenas as ferramentas locais. Para recuperar um catálogo, restaurar separadamente os arquivos, as referências e o manifesto da versão aprovada. Não publicar como efeito da recuperação.
+
+## Revisão do PR de homologação
+
+- A faixa de fotos usa mini.webp (até 160 px) apenas para endereços locais de mídia. A leitura exige presença na versão publicada. A rota administrativa thumb.webp continua indisponível ao público. As demais URLs mantêm o comportamento anterior.
+- A prévia visual da Vercel é exclusiva de feature/netlify-dev-photos no ambiente preview. Usa três imóveis fictícios, desabilita login e painel e rejeita credenciais administrativas. O teste autenticado permanece no Netlify Dev. Remover a exceção de branch após concluir a avaliação do adaptador.
+- Conferidos 302 testes do site e 18 do adaptador, build local e simulação da prévia. Antes de liberar, revisar os resultados remotos, o consumo de funções e a origem dos binários. O adaptador ainda altera código no build e depende dos contratos do painel.
+- Reverter o commit desta revisão restaura as imagens completas na faixa e o requisito de credenciais na Vercel. A reversão do Netlify Dev requer restaurar o deploy anterior. Não há migração de dados.
