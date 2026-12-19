@@ -57,7 +57,10 @@ export const catalogApi = {
       if(!data) throw Object.assign(new Error('Imóvel não encontrado'), { code: 'PROPERTY_NOT_FOUND' });
     } else {
       const filters=readFilters(params);
-      data=snapshot.entries.map(entry=>entry.property).filter(property=>matchesFilters(property,filters));
+      data=snapshot.entries.map(({property}) => {
+        if (import.meta.env.MODE !== 'netlify-dev') return property
+        return {...property, foto: property.foto?.replace('/full.webp', '/card.webp')}
+      }).filter(property=>matchesFilters(property,filters));
     }
     return {data};
   },

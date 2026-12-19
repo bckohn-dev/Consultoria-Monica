@@ -20,7 +20,7 @@
                 </template>
               </div>
               <div v-if="images.length > 1" class="detail-thumbs">
-                <button v-for="(src, i) in images" :key="i" :class="{ selected: i === activeIndex }" @click="activeIndex = i" :aria-label="'Ver foto ' + (i + 1)" :aria-pressed="i === activeIndex"><img :src="src" :alt="'Miniatura ' + (i + 1)" loading="lazy" @error="onThumbError(i)($event)" /></button>
+                <button v-for="(src, i) in images" :key="i" :class="{ selected: i === activeIndex }" @click="activeIndex = i" :aria-label="'Ver foto ' + (i + 1)" :aria-pressed="i === activeIndex"><img :src="galleryThumbnail(src)" :alt="'Miniatura ' + (i + 1)" loading="lazy" @error="onThumbError(i)($event)" /></button>
               </div>
             </section>
             <section class="detail-description">
@@ -51,6 +51,7 @@
   </div>
 </template>
 <script setup>
+import { galleryThumbnail } from '../utils/galleryThumbnail.js'
 import { propertyFlag } from '../../shared/propertyFlags.js'
 import { formatPropertyPrice as formatPrice, formatPropertyArea } from '../utils/propertyFormat.js'
 import { applyPropertyMetadata, applyRouteMetadata, setRoutePrivacy } from '../router/pageMetadata.js'
