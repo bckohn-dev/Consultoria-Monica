@@ -1,0 +1,30 @@
+{
+  "name": "mcn-netlify-dev",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.5.1",
+  "engines": {
+    "node": "24.x",
+    "npm": "11.x"
+  },
+  "scripts": {
+    "prepare:linux": "node prepare-linux.mjs",
+    "test": "node --test *.check.mjs",
+    "build": "node auto-build.mjs",
+    "netlify": "netlify"
+  },
+  "dependencies": {
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@netlify/blobs": "11.1.14",
+    "@netlify/cache": "4.2.4",
+    "esbuild": "0.25.5",
+    "netlify-cli": "27.31.0"
+  },
+  "overrides": {
+    "tar": "8.1.10",
+    "glob": "14.0.9",
+    "minimatch": "11.0.18"
+  }
+}

@@ -1,5 +1,5 @@
 const invalid = message => { throw Object.assign(new Error(message), { status: 400 }); };
-export function propertyInput(value) {
+export function propertyInput(value, acceptsLocalImage = () => false) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) invalid('Dados inválidos.');
   const out = {};
   for (const [key, max] of [['nome',120],['descricao',12000],['prazoEntrega',80],['marca',40]]) {
@@ -21,7 +21,7 @@ export function propertyInput(value) {
   if (!Array.isArray(value.fotos) || value.fotos.length > 20) invalid('Use até 20 imagens por imóvel.');
   function imageUrl(url) {
     if (typeof url !== 'string' || url.length > 3000) invalid('Imagem inválida.');
-    if (url === '/default-placeholder.jpg') return url;
+    if (url === '/default-placeholder.jpg' || acceptsLocalImage(url)) return url;
     try {
       const parsed = new URL(url);
       if (parsed.protocol !== 'https:' || parsed.username || parsed.password ||
@@ -48,6 +48,6 @@ export function imageInput(body) {
     'image/png': bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),
     'image/webp': bytes.subarray(0,4).toString() === 'RIFF' && bytes.subarray(8,12).toString() === 'WEBP',
   };
-  if (!types[body.type]) invalid('Use uma imagem JPG, PNG ou WebP válida.');
+  if (typeof body.type !== 'string' || !Object.hasOwn(types, body.type) || !types[body.type]) invalid('Use uma imagem JPG, PNG ou WebP válida.');
   return { bytes, type: body.type };
 }

@@ -159,3 +159,66 @@ describe('Filtros selecionados', () => {
     expect(max.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
   })
 })
+
+describe('Foco ao remover filtros', () => {
+  beforeEach(() => vi.resetAllMocks())
+  it.each([
+    ['Quartos', '2', 'Remover filtro: 2 quartos'],
+    ['Garagem', 'true', 'Remover filtro: Com garagem'],
+    ['Suíte', 'false', 'Remover filtro: Sem suíte'],
+    ['Preço mínimo (R$)', '100000', 'Remover filtro: A partir de'],
+    ['Preço máximo (R$)', '500000', 'Remover filtro: Até'],
+  ])('devolve o foco para %s sem aguardar a resposta', async (label, value, removeLabel) => {
+    axios.get.mockResolvedValueOnce({ data: [{ id: '1', nome: 'Apto A' }] })
+    render(Catalogo)
+    await screen.findByText('Apto A')
+    const control = screen.getByLabelText(label)
+    // Keep the refreshed results pending: focus must not depend on network speed.
+    axios.get.mockReturnValue(deferred().promise)
+    await fireEvent.update(control, value)
+    const remove = screen.getByRole('button', { name: new RegExp('^' + removeLabel) })
+    remove.focus()
+    expect(document.activeElement).toBe(remove)
+    await fireEvent.click(remove)
+    await waitFor(() => expect(document.activeElement).toBe(control))
+    expect(control.value).toBe('')
+    expect(screen.queryByRole('button', { name: new RegExp('^' + removeLabel) })).toBeNull()
+  })
+})
+
+
+describe('Foco ao limpar a busca', () => {
+  beforeEach(() => vi.resetAllMocks())
+  it.each([0, 1])('volta para Quartos ao limpar pelo botão %s', async index => {
+    axios.get.mockResolvedValue({ data: [] })
+    render(Catalogo)
+    await screen.findByText('Nenhum imóvel encontrado.')
+    await fireEvent.update(screen.getByLabelText('Garagem'), 'true')
+    await screen.findByText('Nenhum imóvel encontrado.')
+    const clear = screen.getAllByRole('button', { name: 'Limpar filtros' })[index]
+    clear.focus()
+    axios.get.mockReturnValue(deferred().promise)
+    await fireEvent.click(clear)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Quartos')))
+    expect(screen.getByLabelText('Garagem').value).toBe('')
+  })
+})
+
+
+describe('Ordenação com preços desconhecidos', () => {
+ beforeEach(() => vi.resetAllMocks());
+ it.each([
+  ['menor',['Zero','Preço conhecido','Sem preço','Preço inválido']],
+  ['maior',['Preço conhecido','Zero','Sem preço','Preço inválido']],
+ ])('keeps unknown values last in %s order',async(order,expected)=>{
+  axios.get.mockResolvedValue({data:[
+   {id:'unknown',nome:'Sem preço',preco:null},
+   {id:'invalid',nome:'Preço inválido',preco:false},
+   {id:'known',nome:'Preço conhecido',preco:'100'},
+   {id:'zero',nome:'Zero',preco:0},
+  ]});
+  render(Catalogo);await screen.findByText('Preço conhecido');
+  await fireEvent.update(screen.getByLabelText('Ordenar por'),order);
+  expect(screen.getAllByTestId('card').map(card=>card.textContent)).toEqual(expected);
+ });
+});

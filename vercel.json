@@ -46,7 +46,7 @@
         "X-Robots-Tag": "noindex, nofollow, noarchive",
         "Cache-Control": "private, no-store"
       },
-      "dest": "/index.html",
+      "dest": "/404.html",
       "status": 404
     },
     {
@@ -62,8 +62,25 @@
       "dest": "/cdn-not-found.txt"
     },
     {
+      "src": "/gestao-monica(?:/imoveis)?/?$",
+      "dest": "/pages/reservado.html"
+    },
+    {
+      "src": "/(catalogo|sobre|privacidade)/?$",
+      "dest": "/pages/$1.html"
+    },
+    {
+      "src": "/imovel/([a-zA-Z0-9_-]{1,120})/?$",
+      "dest": "/pages/imovel-$1.html",
+      "check": true
+    },
+    {
       "src": "/(.*)",
-      "dest": "/index.html"
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow, noarchive"
+      },
+      "status": 404,
+      "dest": "/404.html"
     }
   ],
   "functions": {
