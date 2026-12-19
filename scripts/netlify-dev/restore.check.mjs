@@ -1,9 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createRequire} from 'node:module'
+import sharp from 'sharp'
 import {prepare,key} from './photo-core.mjs'
 import {restorePhoto} from './restore.mjs'
-const sharp=createRequire(import.meta.url)(process.env.MCN_CLI_MODULES+'/sharp')
 test('recupera somente a cópia íntegra, sem substituir conflitos ou publicar',async()=>{
   const image=await sharp({create:{width:120,height:60,channels:3,background:'red'}}).jpeg().toBuffer()
   const {id,output}=await prepare(image,sharp)

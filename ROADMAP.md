@@ -19,3 +19,12 @@ O PR #24 continua independente deste lote. Reverter o commit do adaptador remove
 - A prévia visual da Vercel é exclusiva de feature/netlify-dev-photos no ambiente preview. Usa três imóveis fictícios, desabilita login e painel e rejeita credenciais administrativas. O teste autenticado permanece no Netlify Dev. Remover a exceção de branch após concluir a avaliação do adaptador.
 - Conferidos 302 testes do site e 18 do adaptador, build local e simulação da prévia. Antes de liberar, revisar os resultados remotos, o consumo de funções e a origem dos binários. O adaptador ainda altera código no build e depende dos contratos do painel.
 - Reverter o commit desta revisão restaura as imagens completas na faixa e o requisito de credenciais na Vercel. A reversão do Netlify Dev requer restaurar o deploy anterior. Não há migração de dados.
+
+## Integração explícita e instalação do adaptador
+
+- [x] Separar serviços de publicação e mídia dos controles comuns de autorização, validação, limite e gravação. Compilar módulos estáticos sem editar fontes.
+- [x] Fixar versões das ferramentas em scripts/netlify-dev e preparar as duas arquiteturas Linux com o mesmo lockfile. Seguir o README dessa pasta.
+- [x] Validar 304 testes do site, 20 do adaptador, build padrão com dados locais, auditoria do adaptador e comparação de 32 saídas de duas compilações no mesmo ambiente.
+- [ ] Antes de migrar a produção, rever licenças, retenção, permissões, custos e restauração completa. O teste de homologação não autoriza a migração.
+
+Em caso de regressão, restaurar o último deploy válido do Dev e reverter o commit de integração via PR. Os objetos de mídia, os registros e a versão publicada têm recuperação independente.

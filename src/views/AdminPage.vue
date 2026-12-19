@@ -2,7 +2,7 @@
   <div class="site-page admin-page">
     <header class="admin-topbar"><div><p class="eyebrow">MÔNICA CONSULTORIA</p><strong>Painel de imóveis</strong></div><div class="admin-user"><span>{{ adminAuth.currentUser?.email }}</span><button class="button-outline" :disabled="operationPending" @click="logout">Sair <LogOut :size="17" aria-hidden="true" /></button></div></header>
     <main class="admin-shell">
-      <div class="admin-page-heading"><div><h1>Seu catálogo, organizado.</h1><p class="admin-muted">Cadastre, edite e acompanhe seus imóveis em um só lugar.</p></div><router-link to="/catalogo" class="back-link" target="_blank">Ver catálogo <ArrowUpRight :size="17" aria-hidden="true" /></router-link></div>
+      <div class="admin-page-heading"><div><h1>Seu catálogo, organizado.</h1><p class="admin-muted">Cadastre, edite e acompanhe seus imóveis em um só lugar.</p></div><router-link :to="netlifyDev ? '/catalogo/' : '/catalogo'" class="back-link" target="_blank">Ver catálogo <ArrowUpRight :size="17" aria-hidden="true" /></router-link></div>
       <p v-if="preview" class="admin-environment"><FlaskConical :size="19" aria-hidden="true" /><span><strong>Ambiente de teste.</strong> Alterações aqui não modificam os imóveis do site em produção.</span></p>
       <section class="admin-publication" aria-label="Publicação do catálogo"><p v-if="!catalogReady">Aguarde a leitura do catálogo para conferir a disponibilidade da publicação.</p><p v-else-if="!publishEnabled">Você pode salvar rascunhos aqui. O catálogo público mantém a última versão publicada.</p><p v-else>Salve suas alterações e publique quando estiver tudo pronto. O site mantém a última versão até a nova publicação terminar.</p><button class="button-primary" :disabled="!publishEnabled || dirty || mutationsLocked" @click="publish">{{ publishing ? 'Solicitando publicação…' : 'Publicar catálogo' }}</button><small v-if="catalogReady && !publishEnabled">Publicação indisponível neste ambiente.</small><small v-else-if="catalogReady && dirty">Salve ou cancele as alterações antes de publicar.</small></section>
       <p v-if="message" class="admin-feedback" role="status">{{ message }}</p>
@@ -13,10 +13,10 @@
           <label class="admin-search">Buscar no catálogo<input ref="searchInput" v-model="search" placeholder="Nome do imóvel" type="search" /></label>
           <p v-if="loading" class="state-box" role="status">Carregando catálogo…</p>
           <div v-else-if="!catalogReady" class="state-box"><p>Não foi possível carregar o catálogo.</p><button type="button" class="button-primary" @click="load">Tentar novamente</button></div>
-          <div v-else-if="!items.length" class="state-box"><p>Nenhum imóvel cadastrado.</p><button v-if="preview" class="button-primary" :disabled="mutationsLocked" @click="seed">Copiar imóveis atuais para o teste</button><button v-else class="clear-filters" @click="load">Tentar novamente</button></div>
+          <div v-else-if="!items.length" class="state-box"><p>Nenhum imóvel cadastrado.</p><button v-if="preview && !netlifyDev" class="button-primary" :disabled="mutationsLocked" @click="seed">Copiar imóveis atuais para o teste</button><button v-else class="clear-filters" @click="load">Tentar novamente</button></div>
           <p v-else-if="!filtered.length" class="state-box">Nenhum imóvel com esse nome.</p>
           <article v-for="item in filtered" :key="item.docId" class="admin-list-item" :class="{ active: editing === item.docId }">
-            <img :src="item.foto || '/default-placeholder.jpg'" :alt="item.nome" loading="lazy" @error="imageFallback" />
+            <img :src="thumbnail(item.foto)" :alt="item.nome" loading="lazy" @error="imageFallback" />
             <div><h3>{{ item.nome }}</h3><p>{{ money(item.preco) }}</p><span v-if="propertyFlag(item.destaque)" class="admin-highlight">Em destaque</span></div>
             <button :ref="el => registerEditButton(item.docId, el)" class="admin-icon-button" :disabled="mutationsLocked" @click="edit(item)" :aria-label="'Editar ' + item.nome"><Pencil :size="18" /></button>
             <button class="admin-icon-button danger" :disabled="mutationsLocked" @click="remove(item)" :aria-label="'Excluir ' + item.nome"><Trash2 :size="18" /></button>
@@ -33,15 +33,15 @@
                 <label>Área mínima (m²)<input v-model.number="form.areaMin" type="number" min="0.01" step="0.01" required /></label>
                 <label>Área máxima (m²)<input v-model.number="form.areaMax" type="number" :min="form.areaMin || 0.01" step="0.01" required /></label>
                 <label>Marca do empreendimento<select v-model="form.marca"><option value="">Sem marca</option><option value="vibra">Vibra</option><option value="muda">Muda</option><option value="tipu">Tipu</option></select></label>
-                <label>Entrega prevista<input v-model="form.prazoEntrega" maxlength="80" placeholder="Ex.: 31/12/2026 ou Pronto para morar" /></label>
+                <div style="min-width:0"><label>Entrega prevista<input v-model="form.prazoEntrega" maxlength="80" placeholder="DD/MM/AAAA" aria-describedby="prazo-ajuda" /></label><small id="prazo-ajuda">Para entrega imediata, digite “Pronto”.</small></div>
               </div>
               <div class="admin-checkboxes"><label><input v-model="form.vagaGaragem" type="checkbox" /> Com garagem</label><label><input v-model="form.suite" type="checkbox" /> Com suíte</label><label><input v-model="form.destaque" type="checkbox" /> Mostrar nos destaques</label></div>
               <label v-if="form.destaque">Ordem nos destaques<input v-model.number="form.destaqueOrdem" type="number" min="0" step="1" required /><small>Números menores aparecem primeiro.</small></label>
               <label>Descrição<textarea v-model="form.descricao" rows="8" maxlength="12000" placeholder="Apresente o imóvel, localização, diferenciais e lazer. Use Enter para separar as linhas."></textarea><small>{{ form.descricao.length }} / 12.000 caracteres</small></label>
               <section class="admin-photos" aria-label="Fotos do imóvel">
-                <div><h3>Fotos do imóvel</h3><p class="admin-muted">Sem fotos, usamos a imagem padrão do catálogo. A primeira foto enviada será a capa. Até 20 fotos, JPG, PNG ou WebP. Cada arquivo pode ter até 15 MB; as imagens serão otimizadas antes do envio.</p></div>
+                <div><h3>Fotos do imóvel</h3><p v-if="uploadsEnabled" class="admin-muted">Sem fotos, usamos a imagem padrão do catálogo. A primeira foto enviada será a capa. Até 20 fotos, JPG, PNG ou WebP. Cada arquivo pode ter até 15 MB; as imagens serão otimizadas antes do envio.</p></div>
                 <p v-if="!uploadsEnabled" class="admin-environment" role="status">O envio de novas fotos está indisponível neste ambiente de teste. Você pode manter as fotos existentes ou usar a capa padrão.</p><label v-else class="admin-upload"><ImagePlus :size="21" aria-hidden="true" /><span>Adicionar fotos</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple @change="upload" /></label>
-                <div class="admin-photo-grid"><div v-if="!photos.length" class="admin-photo"><img :src="'/default-placeholder.jpg'" alt="Capa padrão do catálogo" /><span class="admin-photo-cover">Capa padrão</span></div><div v-for="(url,index) in photos" :key="url" class="admin-photo"><img :src="url" :alt="'Foto ' + (index + 1)" @error="imageFallback" /><span v-if="index === 0" class="admin-photo-cover">Capa</span><div><button type="button" v-if="index > 0" @click="makeCover(index)" :aria-label="'Usar foto ' + (index + 1) + ' como capa'">Usar como capa</button><button type="button" @click="removePhoto(index)" :aria-label="'Remover foto ' + (index + 1)"><X :size="16" /></button></div></div></div>
+                <div class="admin-photo-grid"><div v-if="!photos.length" class="admin-photo"><img :src="'/default-placeholder.jpg'" alt="Capa padrão do catálogo" /><span class="admin-photo-cover">Capa padrão</span></div><div v-for="(url,index) in photos" :key="url" class="admin-photo"><img :src="thumbnail(url)" :alt="'Foto ' + (index + 1)" @error="imageFallback" /><span v-if="index === 0" class="admin-photo-cover">Capa</span><div><button type="button" v-if="index > 0" @click="makeCover(index)" :aria-label="'Usar foto ' + (index + 1) + ' como capa'">Usar como capa</button><button type="button" @click="removePhoto(index)" :aria-label="'Remover foto ' + (index + 1)"><X :size="16" /></button></div></div></div>
               </section>
               <div class="admin-save-actions"><button class="button-primary" type="submit">{{ saving ? 'Salvando…' : 'Salvar imóvel' }} <Check :size="17" aria-hidden="true" /></button><button class="clear-filters" type="button" @click="cancelChanges">Cancelar alterações</button></div>
             </fieldset>
@@ -54,6 +54,7 @@
   </div>
 </template>
 <script setup>
+import { useAdminPhotos } from '../services/adminPhotos.js'
 import { propertyFlag } from '../../shared/propertyFlags.js'
 import { propertyNumber } from '../../shared/propertyNumbers.js'
 import { formatPropertyPrice as money } from '../utils/propertyFormat.js'
@@ -64,6 +65,8 @@ import { adminAuth, adminRequest, prepareImage } from '../services/adminApi'
 import { OWNER_ENTRY_PATH } from '../config/adminRoutes.js'
 import { Plus, Pencil, Trash2, LogOut, ArrowUpRight, ImagePlus, X, Check, FlaskConical } from 'lucide-vue-next'
 const router=useRouter()
+const netlifyDev = import.meta.env.MODE === 'netlify-dev'
+const { thumbnail, remember } = useAdminPhotos(adminRequest, netlifyDev)
 const items=ref([]), search=ref(''), loading=ref(true), saving=ref(false), uploading=ref(false), preview=ref(false)
 const uploadsEnabled=ref(true), publishEnabled=ref(false), publishing=ref(false)
 const message=ref(''), error=ref(''), editing=ref(null), photos=ref([])
@@ -158,7 +161,8 @@ async function upload(event) {
     for(const file of files){
       const image=await prepareImage(file)
       const result=await adminRequest('post',{params:{action:'upload'},data:image})
-      photos.value.push(result.url)
+      remember(result)
+      if (!photos.value.includes(result.url)) photos.value.push(result.url)
     }
   }catch(e){error.value=e.message}
   finally{uploading.value=false}
@@ -213,8 +217,12 @@ async function publish(){
   if(mutationsLocked.value || dirty.value || !publishEnabled.value)return
   publishing.value=true;error.value='';message.value=''
   try{
-    await adminRequest('post',{params:{action:'publish'}})
-    message.value='Publicação solicitada. Ela pode levar alguns minutos; confira o catálogo após a conclusão no Vercel.'
+    const result = await adminRequest('post',{params:{action:'publish'}})
+    message.value = netlifyDev
+      ? (result.cacheRefreshed
+          ? 'Catálogo de teste publicado no Netlify. A atualização pode levar até 30 segundos. Recarregue o catálogo para conferir.'
+          : 'Versão publicada. Aguarde até 30 segundos e recarregue o catálogo.')
+      : 'Publicação solicitada. Ela pode levar alguns minutos; confira o catálogo após a conclusão no Vercel.'
   }catch(e){error.value=e.message}
   finally{publishing.value=false}
 }
@@ -247,6 +255,9 @@ onBeforeRouteLeave(()=>operationPending.value ? false : mayDiscard())
 </script>
 
 <style scoped>
+  .admin-shell { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .admin-shell :is(input,button,textarea,select,a) { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  #prazo-ajuda { display:block; color:#475569; margin-top:6px; font-size:14px; line-height:1.45; }
 .admin-publication { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; padding:1.25rem 0; margin-bottom:1rem; border-bottom:1px solid #e0e2e8; }
 .admin-publication p { flex:1 1 20rem; margin:0; }
 .admin-publication small { flex-basis:100%; }

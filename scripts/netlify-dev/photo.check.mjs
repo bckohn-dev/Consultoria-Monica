@@ -1,9 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {createRequire} from 'node:module'
+import sharp from 'sharp'
 import {savePhoto,readPhoto,validatePhotos,refId,prepare} from './photo-core.mjs'
 import {commit} from './commit.mjs'
-const sharp=createRequire(import.meta.url)(process.env.MCN_CLI_MODULES+'/sharp')
 test('foto privada, publicada e retirada',async()=>{
  const blobs=new Map()
  const store={set:(k,v)=>blobs.set(k,v),get:k=>blobs.get(k),setJSON:(k,v)=>blobs.set(k,v),getMetadata:k=>blobs.has(k)}

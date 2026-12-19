@@ -2,24 +2,33 @@
 
 Esta ferramenta gera uma saída local para o projeto isolado de homologação. Nenhum comando abaixo publica o site. Não usar a saída como diretório de produção.
 
-## Pré-requisitos
+## Instalação e compilação
 
-Na raiz, usar a instalação do lockfile com npm ci --ignore-scripts. O laboratório foi conferido com Node 24, Netlify CLI 27.31.0, @netlify/blobs 11.1.14, @netlify/cache 4.2.4 e sharp 0.35.6. Essas ferramentas ficam fora das dependências do site. As versões abaixo devem ser preparadas em diretórios confiáveis, sem arquivos pessoais.
+Usar Node 24 e npm 11 (validados com 24.20.0 e 11.5.1). A raiz fixa as dependências da aplicação, do Vue e do Vite. O segundo lockfile fixa Sharp, esbuild, Netlify CLI, Blobs e Cache e suas dependências. Os overrides de glob, minimatch e tar ficam restritos a essa pasta. Revalidar compatibilidade, empacotamento e auditoria ao atualizar a CLI.
 
-- MCN_CLI_MODULES aponta para o node_modules das ferramentas com Sharp nativo e os pacotes Netlify.
-- MCN_SHARP_X64 e MCN_SHARP_ARM64 apontam para as raízes que contêm node_modules com Sharp e libvips para Linux glibc de cada arquitetura.
-- MCN_WEB contém JSON público do aplicativo Firebase Dev com projectId, authDomain, apiKey, appId e messagingSenderId. Nunca usar uma chave de serviço nessa variável.
-
-Rodar na raiz com Node 24.
+Na raiz do repositório, instalar sem scripts de terceiros. O preparo Linux usa o mesmo lockfile com a seleção de plataforma do npm para baixar Sharp e libvips glibc nas arquiteturas x64 e arm64. Não depende de pastas externas ou de uma CLI global.
 
 ```
-node --test scripts/netlify-dev/*.check.mjs
-node scripts/netlify-dev/auto-build.mjs
+npm ci --ignore-scripts
+npm --prefix scripts/netlify-dev ci --ignore-scripts
+npm --prefix scripts/netlify-dev run prepare:linux
+npm --prefix scripts/netlify-dev test
+npm --prefix scripts/netlify-dev audit
 npm test -- --run
 npm run build:fixture
 ```
 
-O gerador informa a pasta temporária dentro de node_modules. Somente public contém arquivos para o navegador. functions, processor e os módulos do servidor ficam fora da árvore pública. O empacotador prepara o processador no primeiro uso. Revalidar cada transformação do Vue e da API se o código-base mudar. Os testes de Node são separados dos testes Vitest.
+Fornecer MCN_WEB no ambiente do processo apenas para a compilação Dev. Usar o JSON público do aplicativo Firebase Dev com projectId, authDomain, apiKey, appId e messagingSenderId. Nunca fornecer uma conta de serviço nessa variável.
+
+```
+npm --prefix scripts/netlify-dev run build
+```
+
+O gerador informa a pasta temporária na raiz de node_modules. Somente public contém arquivos do navegador. A CLI local fica em scripts/netlify-dev/node_modules/.bin. Para homologar, verificar primeiro conta, plano e destino isolado e executar a CLI nessa pasta temporária com public e functions como diretórios explícitos. Não publicar a pasta inteira ou usar o projeto de produção.
+
+## Integração
+
+O Vite seleciona o modo netlify-dev e a configuração pública Dev. O painel usa o módulo de miniaturas privadas. A função administrativa Dev valida a origem e seleciona coleção, mídia e publicação antes de delegar ao controlador compartilhado. A Vercel mantém a entrada própria. Não há alteração de fontes durante a compilação. O JSON do processador contém apenas bibliotecas empacotadas e é carregado no servidor. Testar o upload real sempre que mudar o pacote nativo ou o runtime.
 
 ## Recuperar uma foto
 
