@@ -11,9 +11,10 @@ test('miniaturas usam apenas o caminho local de mídia publicado', () => {
     expect(galleryThumbnail(src)).toBe(src)
 })
 
-test('somente a branch de homologação sem credenciais usa a prévia visual', () => {
-  const env = { VERCEL_ENV:'preview', VERCEL_GIT_COMMIT_REF:'feature/netlify-dev-photos' }
+test.each(['feature/netlify-dev-photos','feature/netlify-commercial-config'])('prévia visual sem credenciais em %s', branch => {
+  const env = { VERCEL_ENV:'preview', VERCEL_GIT_COMMIT_REF:branch }
   expect(visualPreview(env)).toBe(true)
+  expect(visualPreview({...env,VERCEL_GIT_COMMIT_REF:branch+'-other'})).toBe(false)
   expect(visualPreview({...env,VERCEL_ENV:'production'})).toBe(false)
   expect(visualPreview({...env,VERCEL_GIT_COMMIT_REF:'development'})).toBe(false)
   for(const key of ['FIREBASE_ADMIN_PRIVATE_KEY','FIREBASE_ADMIN_CLIENT_EMAIL','FIREBASE_ADMIN_PROJECT_ID','CATALOG_PUBLISH_HOOK'])

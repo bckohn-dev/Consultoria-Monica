@@ -1,3 +1,4 @@
+import {photos,records} from './profile.mjs'
 import { getStore } from '@netlify/blobs'
 import { propertyInput } from '../../api/_propertyValidation.js'
 import { collection, publishCatalog, publishHook } from './automatic.mjs'
@@ -6,7 +7,7 @@ import { readPhoto, refId, savePhoto, validatePhotos } from './photo-core.mjs'
 export function devServices(images, processor) {
   return {
     collection, publishCatalog, publishHook,
-    archiveName: () => 'imoveis_netlify_qa24_lixeira',
+    archiveName: () => records+'_lixeira',
     uploadsEnabled: () => typeof processor === 'function',
     async validate(body) {
       const data = propertyInput(body, refId)
@@ -32,7 +33,7 @@ export function devServices(images, processor) {
 
 export async function createHandler(processor) {
   const { handleAdmin } = await import('../../api/_adminHandler.js')
-  const images = getStore({name: 'mcn-images-qa', consistency: 'strong'})
+  const images = getStore({name: photos, consistency: 'strong'})
   const services = devServices(images, processor)
   return (req, res) => handleAdmin(req, res, services)
 }

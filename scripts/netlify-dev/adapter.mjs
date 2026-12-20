@@ -1,10 +1,10 @@
-// Staging only. Keep publication disabled until a dedicated Netlify target is verified.
+import {commercial,active,origin as target} from './profile.mjs'
 export function staging(load, env = process.env, dedicatedRelease = false) {
   return async request => {
     const headers = new Headers({'cache-control':'private, no-store','x-robots-tag':'noindex'})
-    const fail = status => Response.json({error:'Solicitação indisponível na homologação.'},{status,headers})
+    const fail = status => Response.json({error:'Solicitação indisponível.'},{status,headers})
     const url = new URL(request.url)
-    if (!/^https:\/\/[a-z0-9-]+\.netlify\.app$/.test(env.MCN_DEV_ORIGIN || '') ||
+    if (commercial ? (!dedicatedRelease || url.origin!==target || !active(env)) : !/^https:\/\/[a-z0-9-]+\.netlify\.app$/.test(env.MCN_DEV_ORIGIN || '') ||
         env.MCN_DEV_ORIGIN !== url.origin ||
         env.FIREBASE_ADMIN_PROJECT_ID !== 'catalogo-imoveis-dev' ||
         !/^[a-z0-9-]+@catalogo-imoveis-dev\.iam\.gserviceaccount\.com$/.test(env.FIREBASE_ADMIN_CLIENT_EMAIL || '') ||

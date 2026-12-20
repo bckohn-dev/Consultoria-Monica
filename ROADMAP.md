@@ -28,3 +28,33 @@ O PR #24 continua independente deste lote. Reverter o commit do adaptador remove
 - [ ] Antes de migrar a produção, rever licenças, retenção, permissões, custos e restauração completa. O teste de homologação não autoriza a migração.
 
 Em caso de regressão, restaurar o último deploy válido do Dev e reverter o commit de integração via PR. Os objetos de mídia, os registros e a versão publicada têm recuperação independente.
+
+## Homologação local sobre 41387e2
+
+- [x] Ajuste automático de dimensões. No ensaio JPEG de qualidade 88, 26 fotos aceitas, 25 com hashes anteriores e uma recuperada em 1440 px. Nenhum original substituído.
+- [x] Rotas locais da função Dev com nove detalhes, sitemap de 13 URLs e 404. Bloqueio de indexação preservado.
+- [x] npm test -- --run com 304 testes, npm --prefix scripts/netlify-dev test com 25 testes, npm run build:fixture e npm --prefix scripts/netlify-dev run build com parâmetros fictícios.
+- [ ] Revalidar pacote em Netlify Dev e medir funções após ativar o roteamento. Na versão remota anterior, nove capas somaram 566.180 bytes. Consulta sequencial ao JSON em 1083 ms sem cache e 11 a 12 ms com cache. Não são métricas de renderização.
+- [ ] Separar configuração comercial, manter restrição de origem nas APIs, revisar permissões e custos. Validar metadados de compartilhamento por imóvel, canonical e indexação antes da troca. Preservar a Vercel e o manifesto aprovado para reversão.
+
+## Homologação de compartilhamento e SEO no Netlify Dev
+
+- [x] A foto detalhada da Estação Giovanni foi aceita sem redução manual no formulário de teste. A miniatura carregou com 160 px. Anexo retirado sem salvar imóvel ou republicar o catálogo. O envio pode deixar variantes privadas sem vínculo.
+- [x] O XML retornou 13 endereços com títulos distintos, canonical e dados Open Graph e Twitter no HTML inicial. As nove imagens dos imóveis corresponderam ao manifesto e responderam a HEAD e GET em WebP. As demais páginas públicas usam a imagem padrão. Rota inexistente e imóvel ausente retornaram 404. Gestão e erros sem canonical ou imagem social. Noindex preservado.
+- [x] Conferência no navegador da navegação do catálogo para Bios Santo Amaro e do painel autenticado com nove imóveis. A revisão do catálogo permaneceu 1797666152966. Nenhum link enviado a mensageiros ou buscadores.
+- [x] npm test -- --run com 304 testes, npm --prefix scripts/netlify-dev test com 26 testes, npm run build:fixture e empacotamento Dev concluídos.
+- [ ] Antes de migrar, validar compartilhamento no aplicativo de destino, domínio, indexação comercial, limites de consumo, permissões e reversão. A configuração de homologação permanece exclusiva do Dev.
+
+## Preparação comercial offline sobre d15608f
+
+- [x] Perfil de compilação comercial separado e inativo por padrão. Bloqueios de domínio, projeto, contexto e identidade. Coleções, armazenamento, cache e validação de mídia independentes.
+- [x] 304 testes de aplicação e 30 do adaptador. Build de fixture e pacotes Dev e comercial com parâmetros fictícios. Conferência das quatro funções em Preview simulado e dos nove imóveis com 13 URLs.
+- [x] Auditorias npm do projeto e do adaptador sem alertas conhecidos na consulta. Evidências de custos e permissões mantidas fora do repositório.
+- [ ] Revisar o diff e homologar novamente o perfil Dev após a separação. Antes da ativação comercial, seguir scripts/netlify-dev/COMERCIAL.md. Não há autorização de publicação, criação de identidade ou troca de domínio nesta preparação.
+
+## Revisão para development
+
+- [x] Separação dos pacotes Dev e comercial e teste da recusa do site de homologação pelo perfil comercial. A compilação recusa opções desconhecidas e a prévia visual desta branch não recebe credenciais.
+- [x] 305 testes da aplicação, 30 do adaptador, builds de fixture e Preview visual e ensaio comercial offline.
+- [x] Novo deploy exclusivo do Netlify Dev. Login existente, nove miniaturas no painel, envio da imagem detalhada sem salvar, nove capas, galeria por teclado, 13 URLs com metadados e sitemap, sessão anônima 401, erros 404 e noindex. Nenhuma republicação de imóveis.
+- [ ] Manter a ativação comercial em decisão separada, com identidade dedicada, revisão de cobrança, transferência validada de fotos, manifesto e reversão.

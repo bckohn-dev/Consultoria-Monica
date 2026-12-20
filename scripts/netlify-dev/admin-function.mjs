@@ -20,4 +20,4 @@ let processor
 function getProcessor() {
   return processor ??= installProcessor()
 }
-export default request => service.handle(request, getProcessor)
+export default (request,context) => service.handle(request, getProcessor,context)

@@ -66,7 +66,8 @@ import { OWNER_ENTRY_PATH } from '../config/adminRoutes.js'
 import { Plus, Pencil, Trash2, LogOut, ArrowUpRight, ImagePlus, X, Check, FlaskConical } from 'lucide-vue-next'
 const router=useRouter()
 const netlifyDev = import.meta.env.MODE === 'netlify-dev'
-const { thumbnail, remember } = useAdminPhotos(adminRequest, netlifyDev)
+const netlify = netlifyDev || import.meta.env.MODE === 'netlify-commercial'
+const { thumbnail, remember } = useAdminPhotos(adminRequest, netlify)
 const items=ref([]), search=ref(''), loading=ref(true), saving=ref(false), uploading=ref(false), preview=ref(false)
 const uploadsEnabled=ref(true), publishEnabled=ref(false), publishing=ref(false)
 const message=ref(''), error=ref(''), editing=ref(null), photos=ref([])
@@ -218,9 +219,9 @@ async function publish(){
   publishing.value=true;error.value='';message.value=''
   try{
     const result = await adminRequest('post',{params:{action:'publish'}})
-    message.value = netlifyDev
+    message.value = netlify
       ? (result.cacheRefreshed
-          ? 'Catálogo de teste publicado no Netlify. A atualização pode levar até 30 segundos. Recarregue o catálogo para conferir.'
+          ? (netlifyDev ? 'Catálogo de teste publicado no Netlify.' : 'Catálogo publicado.') + ' A atualização pode levar até 30 segundos. Recarregue o catálogo para conferir.'
           : 'Versão publicada. Aguarde até 30 segundos e recarregue o catálogo.')
       : 'Publicação solicitada. Ela pode levar alguns minutos; confira o catálogo após a conclusão no Vercel.'
   }catch(e){error.value=e.message}

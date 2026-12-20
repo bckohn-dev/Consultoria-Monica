@@ -2,10 +2,10 @@ import { build } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { join } from 'node:path'
 
-export function buildWeb(src, outDir, config) {
+export function buildWeb(src, outDir, config, commercial = false) {
   return build({
     root: join(src,'scripts/netlify-dev/web'),
-    mode: 'netlify-dev',
+    mode: commercial ? 'netlify-commercial' : 'netlify-dev',
     configFile: false,
     envFile: false,
     publicDir: false,
@@ -13,7 +13,16 @@ export function buildWeb(src, outDir, config) {
     logLevel: 'error',
     define: { 'import.meta.env.VITE_FIREBASE_CONFIG': JSON.stringify(JSON.stringify(config)) },
     resolve: { alias: { '@': join(src,'src') } },
-    plugins: [vue()],
+    plugins: [
+      vue(),
+      ...(commercial ? [{
+        name: 'commercial-html',
+        transformIndexHtml: {
+          order: 'pre',
+          handler: html => html.replace(/<div data-dev-banner[^>]*>[^<]*<\/div>/, '')
+        }
+      }] : [])
+    ],
     build: { outDir, sourcemap: false, emptyOutDir: true }
   })
 }

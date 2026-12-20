@@ -1,6 +1,6 @@
 # Netlify Dev
 
-Esta ferramenta gera uma saída local para o projeto isolado de homologação. Nenhum comando abaixo publica o site. Não usar a saída como diretório de produção.
+O perfil padrão desta ferramenta gera uma saída local para o projeto isolado de homologação. Nenhum comando abaixo publica o site. Não usar a saída como diretório de produção.
 
 ## Instalação e compilação
 
@@ -38,3 +38,13 @@ O Vite seleciona o modo netlify-dev e a configuração pública Dev. O painel us
 4. Conferir a miniatura com login e a ausência de acesso público. Vincular a URL retornada apenas ao rascunho recuperado. A publicação é uma ação separada. Ao retirar uma imagem, conferir a rota após os 30 segundos de cache.
 
 As três fotos de exemplo medidas localmente consumiram 67.810, 49.242 e 116.974 bytes somando as variantes. O máximo por imagem é 345.000 bytes. Vinte fotos por imóvel podem ocupar 6,9 MB antes de backups e versões antigas. Medir separadamente tráfego, execuções das funções e operações de armazenamento. A amostra não estima uma fatura.
+
+## Fotos e rotas do catálogo Dev
+
+O processador mantém os limites de 15.000, 80.000 e 250.000 bytes para miniatura, cartão e ampliação. Quando as quatro qualidades iniciais falham, apenas a variante afetada tenta 80%, 60% e 40% do lado disponível. Cada tentativa parte do JPEG recebido. Se o limite continuar excedido, o upload falha antes de gravar.
+
+A função pages lê apenas o manifesto publicado no armazenamento de homologação. Detalhes válidos usam a aplicação Dev, itens ausentes recebem 404 e indisponibilidade do manifesto recebe 503. O sitemap de teste usa o domínio Dev e mantém noindex. O cache de respostas públicas segue a etiqueta de publicação e o prazo de 30 segundos. Uma solicitação sem cache de detalhe ou sitemap adiciona uma execução e uma consulta ao armazenamento. Não consulta o Firestore. Não usar este pacote em produção.
+
+Antes de implantar em Dev, gerar o pacote com a configuração pública correta. Nunca publicar a compilação de teste com fixture-only. Conferir catálogo com e sem barra final, entrada e painel, 404, sitemap, galeria, remoção e nova publicação. Se houver regressão, reativar o pacote Dev anterior. O manifesto e os arquivos devem ser recuperados separadamente se tiverem mudado.
+
+O perfil comercial separado e o ensaio offline estão em [COMERCIAL.md](COMERCIAL.md). Nenhuma configuração do Dev deve ser promovida diretamente.

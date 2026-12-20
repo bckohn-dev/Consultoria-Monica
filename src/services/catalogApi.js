@@ -58,7 +58,7 @@ export const catalogApi = {
     } else {
       const filters=readFilters(params);
       data=snapshot.entries.map(({property}) => {
-        if (import.meta.env.MODE !== 'netlify-dev') return property
+        if (!['netlify-dev','netlify-commercial'].includes(import.meta.env.MODE)) return property
         return {...property, foto: property.foto?.replace('/full.webp', '/card.webp')}
       }).filter(property=>matchesFilters(property,filters));
     }

@@ -3,7 +3,7 @@ import { dataEnvironment } from './_properties.js';
 // Distributed per-account write limit. No IPs, emails or tokens are stored.
 export async function limitAdminWrites(db, uid, now = Date.now()) {
   const key = createHash('sha256').update(uid).digest('hex');
-  const reference = db.collection('admin_write_limits').doc((dataEnvironment() + '-') + key);
+  const reference = db.collection('admin_write_limits').doc(((typeof MCN_NETLIFY_SITE !== 'undefined' && MCN_NETLIFY_SITE ? 'netlify' : dataEnvironment()) + '-') + key);
   await db.runTransaction(async tx => {
     const snapshot = await tx.get(reference);
     const previous = snapshot?.exists ? snapshot.data() : {};

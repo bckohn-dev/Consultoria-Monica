@@ -11,8 +11,16 @@ export async function prepare(bytes,sharp){
  if(m.format!=='jpeg'||m.width>1800||m.height>1800||m.pages>1)throw Error()
  const output={}
  for(const [size,width,budget] of [['thumb',160,15000],['card',800,80000],['full',1800,250000]]){
-   for(const quality of [84,74,64,54]){
-     output[size]=await input.clone().rotate().resize({width,height:width,fit:'inside',withoutEnlargement:true}).webp({quality}).toBuffer()
+   // Keep the original encodings whenever they fit. Retry only this variant,
+   // always from the source JPEG, with a bounded number of smaller sizes.
+   const side = Math.min(width, Math.max(m.width,m.height))
+   const attempts = [[side,84],[side,74],[side,64],[side,54],
+     [Math.floor(side*0.8),62],[Math.floor(side*0.6),60],[Math.floor(side*0.4),54]]
+   for(const [target,quality] of attempts){
+     if(target<1) break
+     output[size]=await input.clone().rotate()
+       .resize({width:target,height:target,fit:'inside',withoutEnlargement:true})
+       .webp({quality}).toBuffer()
      if(output[size].length<=budget)break
    }
    if(output[size].length>budget)throw fail(413,'Foto muito detalhada. Escolha uma versão menor.')
