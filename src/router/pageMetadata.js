@@ -4,7 +4,8 @@ import { routeMetadata, propertyMetadata, socialTags } from '../../shared/pageMe
 import { devOrigin, devSocialTags, netlifyTags } from '../../shared/netlifyDevMetadata.js';
 
 const dev = import.meta.env.MODE === 'netlify-dev';
-const origin = dev ? devOrigin : publicOrigin;
+const candidateOrigin = import.meta.env.MODE === 'netlify-commercial' && import.meta.env.MCN_CANDIDATE_ORIGIN;
+const origin = dev ? devOrigin : candidateOrigin || publicOrigin;
 const tags = dev ? devSocialTags : import.meta.env.MODE === 'netlify-commercial'
   ? (...args) => netlifyTags(origin,...args) : socialTags;
 

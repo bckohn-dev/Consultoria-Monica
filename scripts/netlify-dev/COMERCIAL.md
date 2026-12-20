@@ -1,6 +1,10 @@
 # MCN · Perfil comercial Netlify
 
-Este perfil fica inativo no fluxo normal. A compilação padrão continua no Dev e não aceita configuração pública comercial. As funções comerciais exigem o domínio https://mcnimobiliaria.com.br, o identificador compilado do site, contexto de produção e implantação publicada. O host alternativo Netlify não deve ser divulgado. Antes da troca, configurar o domínio principal, HTTPS e redirecionamento dos aliases públicos. Não redirecionar requisições administrativas com credenciais entre origens.
+Este perfil fica inativo no fluxo normal. A compilação padrão continua no Dev e não aceita configuração pública comercial. Com --commercial sem --candidate, as funções exigem o domínio https://mcnimobiliaria.com.br, o identificador compilado do site, contexto de produção e implantação publicada. O host alternativo Netlify não deve ser divulgado. Antes da troca, configurar o domínio principal, HTTPS e redirecionamento dos aliases públicos. Não redirecionar requisições administrativas com credenciais entre origens.
+
+## Homologação isolada
+
+Usar --commercial --candidate no projeto separado, com MCN_PUBLIC_ORIGIN igual a https://mcn-catalogo-sp-24bck.netlify.app. Esse modo bloqueia o domínio principal e envia noindex. O contexto production do Netlify se refere apenas ao site separado. Não vincular Git, domínio próprio ou credenciais antigas. O perfil comercial exige o Firebase Spark separado e Storage desativado. Validar a origem, o ID do site e a regra de negação direta antes de importar documentos.
 
 ## Ensaio local
 
@@ -19,10 +23,10 @@ Usar um projeto comercial novo, exclusivo, sem conexão Git, builds de terceiros
 | --- | --- |
 | Compilação local | MCN_COMMERCIAL_SITE_ID com o UUID confirmado do novo site. MCN_WEB com os campos públicos projectId, authDomain, apiKey, appId e messagingSenderId do app web autorizado. Conferir o vínculo do app no Firebase. |
 | Funções do site comercial | MCN_RELEASE igual a commercial, MCN_PUBLIC_ORIGIN igual a https://mcnimobiliaria.com.br e FIREBASE_STORAGE_ENABLED igual a false. SITE_ID vem da plataforma. |
-| Identidade dedicada | FIREBASE_ADMIN_PROJECT_ID e FIREBASE_EXPECTED_PROJECT_ID iguais a catalogo-imoveis. FIREBASE_ADMIN_CLIENT_EMAIL deve identificar a conta dedicada mcn-netlify-panel desse projeto. FIREBASE_ADMIN_PRIVATE_KEY somente no serviço autorizado. ADMIN_EMAILS com a lista mínima aprovada. |
+| Sessão | FIREBASE_EXPECTED_PROJECT_ID igual a mcn-catalogo-sp-24bck. ADMIN_EMAILS somente com os dois endereços aprovados. Recusar credenciais administrativas e GOOGLE_APPLICATION_CREDENTIALS. |
 | Ausentes | VERCEL_ENV, MCN_DEV_ORIGIN, CATALOG_PUBLISH_HOOK, CATALOG_SEED_SNAPSHOT e FIREBASE_STORAGE_BUCKET. Sem chaves administrativas no cliente. |
 
-Verificar no plano ativo se o escopo de funções e o contexto exclusivo de produção estão disponíveis. Se o isolamento não for demonstrável, suspender a ativação. Não ampliar os escopos por conveniência. O painel usa o Admin SDK e precisa de autorização efetiva no IAM, além das regras de cliente. A aplicação verifica sessão revogada, e-mail confirmado e lista administrativa. A separação das coleções não é uma fronteira de permissões.
+O servidor verifica assinatura, validade, provedor, conta ativa, e-mail confirmado e revogação. O Firestore aplica as regras do usuário por token, sem IAM do servidor. Manter os mesmos dois endereços nas regras e na lista do painel. Acesso direto autorizado pelos dois administradores permite editar rascunhos fora do painel. A publicação usa somente a função autenticada. Não inserir chave de serviço nos escopos do Netlify.
 
 Com autorização de implantação separada, a compilação comercial usa o mesmo comando do ensaio sem --rehearse. Verificar o pacote netlify-commercial gerado e usar apenas public e functions com as dependências empacotadas. Nunca enviar o diretório do repositório ou material de recuperação. O gerador não executa deploy.
 

@@ -9,10 +9,13 @@ export function publishHook(){
  if(commercial)return active(process.env)
  return process.env.MCN_DEV_ORIGIN==='https://mcn-painel-dev-24bck.netlify.app' && process.env.FIREBASE_ADMIN_PROJECT_ID==='catalogo-imoveis-dev' && process.env.VERCEL_ENV==='development'
 }
-export async function publishCatalog(db){
+export function publishCatalog(db){
+ return publishDocuments(async()=> (await collection(db).limit(501).get()).docs)
+}
+export async function publishDocuments(read){
  if(!publishHook())throw Object.assign(Error('Ambiente incorreto'),{status:403})
  const result=await commit(getStore({name:catalog,consistency:'strong'}),async()=>{
-   const docs=(await collection(db).limit(501).get()).docs
+   const docs=await read()
    const batch=releaseData(docs).records
    if(commercial){
      const store=getStore({name:photos,consistency:'strong'})

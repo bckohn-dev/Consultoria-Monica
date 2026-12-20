@@ -58,3 +58,21 @@ Em caso de regressão, restaurar o último deploy válido do Dev e reverter o co
 - [x] 305 testes da aplicação, 30 do adaptador, builds de fixture e Preview visual e ensaio comercial offline.
 - [x] Novo deploy exclusivo do Netlify Dev. Login existente, nove miniaturas no painel, envio da imagem detalhada sem salvar, nove capas, galeria por teclado, 13 URLs com metadados e sitemap, sessão anônima 401, erros 404 e noindex. Nenhuma republicação de imóveis.
 - [ ] Manter a ativação comercial em decisão separada, com identidade dedicada, revisão de cobrança, transferência validada de fotos, manifesto e reversão.
+
+## Homologação comercial isolada no Spark
+
+- [x] Separar identidade do Firebase comercial da Vercel e do Dev.
+- [x] Conferir cópia pública de 9 imóveis e 26 fotos em três tamanhos no novo Netlify.
+- [x] Substituir chave e validar localmente o acesso dedicado ao Spark.
+- [x] Publicar verificação de sessão sem chave privada no servidor. Teste com login real pendente.
+- [x] Registrar app Web e cadastrar domínio isolado no Authentication.
+- [ ] Resolver contato de suporte sem ampliar acessos e homologar o login.
+- [x] Importar os nove imóveis e conferir o resultado pelo serializador público.
+- [ ] Comparar catálogo após publicação manual autenticada.
+- [ ] Homologar o domínio temporário, revisar limites e testar reversão antes de solicitar autorização para produção.
+
+### Evidências da homologação sem chave
+
+305 testes do site e 35 do adaptador passaram, com build de fixture e pacote comercial candidato. O painel respondeu 401 sem sessão e o Firestore negou leitura anônima das duas coleções com 403. O catálogo manteve 9 registros, 13 páginas verificadas e duas rotas 404. Login, gravação, upload e publicação com sessão real aguardam ativação do provedor.
+
+O modelo scripts/netlify-dev/spark.rules.example usa endereços fictícios. Os dois administradores verificados podem editar diretamente os rascunhos e excluir fora do fluxo de arquivamento do painel. O cache e a versão pública continuam separados. Para reverter, restaurar no Spark a regra anterior de negação total e no site isolado o deploy anterior à autenticação. Preservar dados e versões publicadas. A chave local da migração permanece independente da função e deve ser revisada para revogação.
