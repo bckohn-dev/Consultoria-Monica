@@ -1,8 +1,9 @@
+import {origin,allowedRequest,unavailable} from './profile.mjs'
 import { staging } from './adapter.mjs'
 
-export async function handle(request, processor) {
-  if (new URL(request.url).hostname !== 'mcn-painel-dev-24bck.netlify.app')
-    return new Response(null, {status: 403})
+export async function handle(request, processor, context) {
+  if (!allowedRequest(request,context) || new URL(request.url).origin !== origin)
+    return unavailable()
   const run = staging(async () => {
     const { createHandler } = await import('./admin-service.mjs')
     return createHandler(processor)

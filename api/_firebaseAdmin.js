@@ -15,7 +15,8 @@ if (process.env.VERCEL_ENV === 'preview' && FIREBASE_ADMIN_PROJECT_ID !== 'catal
 }
 
 // Match the same fail-closed environment selection used by collections and uploads.
-const deploymentProject = process.env.VERCEL_ENV === 'production'
+const commercialNetlify = typeof MCN_NETLIFY_SITE !== 'undefined' && !!MCN_NETLIFY_SITE;
+const deploymentProject = commercialNetlify || process.env.VERCEL_ENV === 'production'
   ? 'catalogo-imoveis'
   : 'catalogo-imoveis-dev';
 if (FIREBASE_ADMIN_PROJECT_ID !== deploymentProject) {

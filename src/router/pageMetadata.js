@@ -1,5 +1,12 @@
-import { publicOrigin as origin } from '../../shared/publicUrls.js';
+import { publicOrigin } from '../../shared/publicUrls.js';
 import { routeMetadata, propertyMetadata, socialTags } from '../../shared/pageMetadata.js';
+
+import { devOrigin, devSocialTags, netlifyTags } from '../../shared/netlifyDevMetadata.js';
+
+const dev = import.meta.env.MODE === 'netlify-dev';
+const origin = dev ? devOrigin : publicOrigin;
+const tags = dev ? devSocialTags : import.meta.env.MODE === 'netlify-commercial'
+  ? (...args) => netlifyTags(origin,...args) : socialTags;
 
 function writeMetadata(title, description, path, photo) {
   if (typeof document === 'undefined') return;
@@ -19,7 +26,7 @@ function writeMetadata(title, description, path, photo) {
   links.forEach(node => node.remove());
 
   document.head.querySelectorAll('meta[data-social]').forEach(node => node.remove());
-  for (const [key, value] of Object.entries(socialTags(title, description, path, photo))) {
+  for (const [key, value] of Object.entries(tags(title, description, path, photo))) {
     const tag = document.createElement('meta');
     tag.setAttribute('data-social', '');
     tag.setAttribute(key.startsWith('og:') ? 'property' : 'name', key);

@@ -8,7 +8,7 @@ function escape(value) {
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 
-export function pageHtml(template, metadata, production) {
+export function pageHtml(template, metadata, production, origin = publicOrigin, tags = socialTags) {
   const [title, description, path] = metadata;
   const head = ['<title>' + escape(title) + '</title>',
     '<meta name="description" content="' + escape(description) + '">'];
@@ -17,8 +17,8 @@ export function pageHtml(template, metadata, production) {
     head.push('<meta name="robots"' + marker + ' content="noindex, nofollow, noarchive">');
   }
   if (path) {
-    head.push('<link rel="canonical" href="' + escape(publicOrigin + path) + '">');
-    for (const [key, value] of Object.entries(socialTags(...metadata))) {
+    head.push('<link rel="canonical" href="' + escape(origin + path) + '">');
+    for (const [key, value] of Object.entries(tags(...metadata))) {
       const attr = key.startsWith('og:') ? 'property' : 'name';
       head.push('<meta data-social ' + attr + '="' + key + '" content="' + escape(value) + '">');
     }
