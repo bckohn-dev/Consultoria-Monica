@@ -80,3 +80,7 @@ O modelo scripts/netlify-dev/spark.rules.example usa endereços fictícios. Os d
 ### Ensaio integrado do painel Spark
 
 O teste spark-flow.check.mjs compila a entrada do painel com Firebase e Netlify simulados em memória. Verifica a recusa de uma conta desativada, processamento real de JPEG sintético, miniatura, cadastro, edição, publicação, limite de frequência, arquivamento e preservação da versão publicada. Passaram 305 testes do site, 36 do adaptador e o build de fixture. Este ensaio não valida provedores, regras remotas nem sessões reais. A reversão consiste em retirar o teste e esta anotação, sem impacto nos dados.
+
+### Acesso por link no candidato Spark
+
+Apenas o pacote comercial usa o fluxo de link por e-mail. O painel pede o endereço novamente e retira os parâmetros de autenticação do histórico. O provedor de e-mail e senha também é habilitado pelo Firebase. O controle administrativo continua exigindo endereço verificado na lista autorizada. O limite gratuito é de cinco e-mails de login por dia. Passaram 305 testes do site, 36 do adaptador e o build candidato. Confirmar login real antes de liberar. Para reverter, restaurar o deploy anterior no site isolado e desativar o provedor somente no Spark novo.
