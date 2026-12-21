@@ -1,6 +1,6 @@
 export function visualPreview(env) {
   if (env.VERCEL_ENV !== 'preview' ||
-      !['feature/netlify-dev-photos','feature/netlify-commercial-config'].includes(env.VERCEL_GIT_COMMIT_REF)) return false
+      !['feature/netlify-dev-photos','feature/netlify-commercial-config','feature/netlify-spark'].includes(env.VERCEL_GIT_COMMIT_REF)) return false
   if (env.FIREBASE_ADMIN_PRIVATE_KEY || env.FIREBASE_ADMIN_CLIENT_EMAIL ||
       env.FIREBASE_ADMIN_PROJECT_ID || env.CATALOG_PUBLISH_HOOK)
     throw new Error('This visual preview must have no Firebase Admin credentials or publish hook')

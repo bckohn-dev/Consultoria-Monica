@@ -19,8 +19,8 @@ export function staging(load, env = process.env, dedicatedRelease = false) {
       if (!['action','id'].includes(key) || key in query) return fail(400)
       query[key] = value
     }
-    if (query.action && !(method === 'GET' && (query.action === 'session'||(dedicatedRelease&&query.action==='thumbnail'))) &&
-        !(method === 'POST' && (query.action === 'upload'||(dedicatedRelease && query.action==='publish')))) return fail(403)
+    if (query.action && !(method === 'GET' && (query.action === 'session'||(dedicatedRelease&&(query.action==='thumbnail'||(commercial&&query.action==='trash'))))) &&
+        !(method === 'POST' && (query.action === 'upload'||(dedicatedRelease && (query.action==='publish'||(commercial&&query.action==='restore')))))) return fail(403)
     const authorization = request.headers.get('authorization')
     if (!authorization) return fail(401)
     let body

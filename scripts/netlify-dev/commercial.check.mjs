@@ -11,9 +11,8 @@ const site='00000000-0000-4000-8000-000000000001'
 const origin='https://mcnimobiliaria.com.br'
 const context={site:{id:site},deploy:{context:'production',published:true}}
 const env={SITE_ID:site,MCN_PUBLIC_ORIGIN:origin,MCN_RELEASE:'commercial',
-  FIREBASE_ADMIN_PROJECT_ID:'catalogo-imoveis',FIREBASE_EXPECTED_PROJECT_ID:'catalogo-imoveis',
-  FIREBASE_ADMIN_CLIENT_EMAIL:'mcn-netlify-panel@catalogo-imoveis.iam.gserviceaccount.com',
-  ADMIN_EMAILS:'fake@example.invalid',FIREBASE_ADMIN_PRIVATE_KEY:'test-only',FIREBASE_STORAGE_ENABLED:'false'}
+  FIREBASE_EXPECTED_PROJECT_ID:'mcn-catalogo-sp-24bck',
+  ADMIN_EMAILS:'fake@example.invalid',FIREBASE_STORAGE_ENABLED:'false'}
 const foto='/media/'+'a'.repeat(64)+'/full.webp'
 
 test('o perfil padrão permanece no Dev e a identidade comercial é específica',()=>{
@@ -22,7 +21,7 @@ test('o perfil padrão permanece no Dev e a identidade comercial é específica'
   for(const id of [null,site,'','invalid','00000000-0000-0000-0000-000000000000'])assert.throws(()=>checkSite(id))
   assert.ok(commercialAccess(env,site))
   for(const key of Object.keys(env)) assert.ok(!commercialAccess({...env,[key]:''},site),key)
-  for(const change of [{VERCEL_ENV:'preview'},{MCN_DEV_ORIGIN:'x'},{CATALOG_PUBLISH_HOOK:'x'},
+  for(const change of [{FIREBASE_ADMIN_PRIVATE_KEY:'forbidden'},{FIREBASE_ADMIN_PROJECT_ID:'catalogo-imoveis'},{VERCEL_ENV:'preview'},{MCN_DEV_ORIGIN:'x'},{CATALOG_PUBLISH_HOOK:'x'},
     {FIREBASE_ADMIN_CLIENT_EMAIL:'legacy@example.invalid'},{FIREBASE_ADMIN_PROJECT_ID:'catalogo-imoveis-dev'},
     {FIREBASE_STORAGE_ENABLED:'true'},{SITE_ID:'other'},{ADMIN_EMAILS:'  '}])
     assert.ok(!commercialAccess({...env,...change},site))
@@ -63,4 +62,13 @@ test('SEO comercial preserva a privacidade de administração e erros',()=>{
     assert.match(text,/noindex/)
     assert.doesNotMatch(text,/og:image|canonical/)
   }
+})
+test('candidato Spark aceita somente o domínio isolado',async()=>{
+  const result=await build({entryPoints:[fileURLToPath(new URL('./profile.mjs',import.meta.url))],
+    bundle:true,write:false,platform:'node',format:'esm',define:{MCN_NETLIFY_SITE:JSON.stringify(site),MCN_CANDIDATE:'true'}})
+  const p=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'))
+  assert.ok(p.allowedRequest(new Request(p.candidateOrigin),context))
+  assert.ok(!p.allowedRequest(new Request(origin),context))
+  assert.ok(!p.active(env))
+  assert.ok(p.active({...env,MCN_PUBLIC_ORIGIN:p.candidateOrigin}))
 })

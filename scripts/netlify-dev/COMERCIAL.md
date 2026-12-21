@@ -1,6 +1,10 @@
 # MCN · Perfil comercial Netlify
 
-Este perfil fica inativo no fluxo normal. A compilação padrão continua no Dev e não aceita configuração pública comercial. As funções comerciais exigem o domínio https://mcnimobiliaria.com.br, o identificador compilado do site, contexto de produção e implantação publicada. O host alternativo Netlify não deve ser divulgado. Antes da troca, configurar o domínio principal, HTTPS e redirecionamento dos aliases públicos. Não redirecionar requisições administrativas com credenciais entre origens.
+Este perfil fica inativo no fluxo normal. A compilação padrão continua no Dev e não aceita configuração pública comercial. Com --commercial sem --candidate, as funções exigem o domínio https://mcnimobiliaria.com.br, o identificador compilado do site, contexto de produção e implantação publicada. O host alternativo Netlify não deve ser divulgado. Antes da troca, configurar o domínio principal, HTTPS e redirecionamento dos aliases públicos. Não redirecionar requisições administrativas com credenciais entre origens.
+
+## Homologação isolada
+
+Usar --commercial --candidate no projeto separado, com MCN_PUBLIC_ORIGIN igual a https://mcn-catalogo-sp-24bck.netlify.app. Esse modo bloqueia o domínio principal e envia noindex. O contexto production do Netlify se refere apenas ao site separado. Não vincular Git, domínio próprio ou credenciais antigas. O perfil comercial exige o Firebase Spark separado e Storage desativado. Validar a origem, o ID do site e a regra de negação direta antes de importar documentos.
 
 ## Ensaio local
 
@@ -19,10 +23,10 @@ Usar um projeto comercial novo, exclusivo, sem conexão Git, builds de terceiros
 | --- | --- |
 | Compilação local | MCN_COMMERCIAL_SITE_ID com o UUID confirmado do novo site. MCN_WEB com os campos públicos projectId, authDomain, apiKey, appId e messagingSenderId do app web autorizado. Conferir o vínculo do app no Firebase. |
 | Funções do site comercial | MCN_RELEASE igual a commercial, MCN_PUBLIC_ORIGIN igual a https://mcnimobiliaria.com.br e FIREBASE_STORAGE_ENABLED igual a false. SITE_ID vem da plataforma. |
-| Identidade dedicada | FIREBASE_ADMIN_PROJECT_ID e FIREBASE_EXPECTED_PROJECT_ID iguais a catalogo-imoveis. FIREBASE_ADMIN_CLIENT_EMAIL deve identificar a conta dedicada mcn-netlify-panel desse projeto. FIREBASE_ADMIN_PRIVATE_KEY somente no serviço autorizado. ADMIN_EMAILS com a lista mínima aprovada. |
+| Sessão | FIREBASE_EXPECTED_PROJECT_ID igual a mcn-catalogo-sp-24bck. ADMIN_EMAILS somente com os dois endereços aprovados. Recusar credenciais administrativas e GOOGLE_APPLICATION_CREDENTIALS. |
 | Ausentes | VERCEL_ENV, MCN_DEV_ORIGIN, CATALOG_PUBLISH_HOOK, CATALOG_SEED_SNAPSHOT e FIREBASE_STORAGE_BUCKET. Sem chaves administrativas no cliente. |
 
-Verificar no plano ativo se o escopo de funções e o contexto exclusivo de produção estão disponíveis. Se o isolamento não for demonstrável, suspender a ativação. Não ampliar os escopos por conveniência. O painel usa o Admin SDK e precisa de autorização efetiva no IAM, além das regras de cliente. A aplicação verifica sessão revogada, e-mail confirmado e lista administrativa. A separação das coleções não é uma fronteira de permissões.
+O servidor verifica assinatura, validade, provedor, conta ativa, e-mail confirmado e revogação. O Firestore aplica as regras do usuário por token, sem IAM do servidor. Manter os mesmos dois endereços nas regras e na lista do painel. Acesso direto autorizado pelos dois administradores permite editar rascunhos fora do painel. A publicação usa somente a função autenticada. Não inserir chave de serviço nos escopos do Netlify.
 
 Com autorização de implantação separada, a compilação comercial usa o mesmo comando do ensaio sem --rehearse. Verificar o pacote netlify-commercial gerado e usar apenas public e functions com as dependências empacotadas. Nunca enviar o diretório do repositório ou material de recuperação. O gerador não executa deploy.
 
@@ -36,3 +40,12 @@ Com autorização de implantação separada, a compilação comercial usa o mesm
 6. Se houver falha, congelar edições, restaurar a implantação e o DNS anteriores autorizados e verificar novamente antes de liberar o painel. Restaurar dados, fotos e manifesto separadamente se necessário. Preservar alterações feitas após a migração para conciliação.
 
 A simulação não confirma IAM, autorização Google, disponibilidade de escopos, DNS, TLS, cobertura de cobrança ou execução das funções no novo projeto. Nenhum comando deste guia autoriza alterar a infraestrutura.
+
+## Recuperação e reversão
+
+Abrir a lixeira sob demanda consulta no máximo 20 cópias recentes, em ordem de exclusão. A ação exige autorização, valida o documento e as referências das fotos e cria um rascunho somente se o identificador estiver livre. A cópia continua arquivada. Conferir o conteúdo antes de publicar manualmente. A operação restaura os campos do formulário, sem repor o horário de edição anterior. Cópias antigas fora da lista exigem recuperação assistida. A lixeira não substitui backup independente. As regras permitem exclusão direta pelos dois administradores fora do fluxo do painel.
+
+1. Suspender alterações editoriais. Registrar domínio, projeto, versão ativa, versão anterior pronta, revisão do manifesto, cópia do banco, fotos e DNS antes de qualquer troca. Conferir que o destino de retorno segue disponível e autorizado para o uso comercial.
+2. Para falha apenas de código, selecionar a implantação anterior pronta no mesmo site. Confirmar a versão ativa, o arquivo JS, o retorno 401 da sessão anônima, a contagem, a revisão e o conteúdo do catálogo. Em homologação, reativar a versão atual e repetir a comparação. Não restaurar o banco por causa de uma falha de código.
+3. Se o manifesto ou fotos foram afetados, conferir cópias e hashes antes de restaurar as variantes e os marcadores. Reconciliar novas edições, validar os rascunhos e só então autorizar nova publicação. Conferir o resultado após o cache. Nunca sobrescrever uma revisão mais recente sem revisão humana.
+4. Se for preciso retornar ao provedor anterior após uma futura migração, confirmar autorização específica, HTTPS, compatibilidade de dados e registros DNS originais. Preservar MX e TXT. Conferir o domínio raiz e aliases, rotas, imagens e acesso antes de reabrir edições. O ensaio de homologação não valida a troca real de DNS.

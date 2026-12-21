@@ -4,6 +4,18 @@
     <main class="admin-shell">
       <div class="admin-page-heading"><div><h1>Seu catálogo, organizado.</h1><p class="admin-muted">Cadastre, edite e acompanhe seus imóveis em um só lugar.</p></div><router-link :to="netlifyDev ? '/catalogo/' : '/catalogo'" class="back-link" target="_blank">Ver catálogo <ArrowUpRight :size="17" aria-hidden="true" /></router-link></div>
       <p v-if="preview" class="admin-environment"><FlaskConical :size="19" aria-hidden="true" /><span><strong>Ambiente de teste.</strong> Alterações aqui não modificam os imóveis do site em produção.</span></p>
+      <section v-if="commercialPanel" class="admin-trash" aria-label="Lixeira">
+        <button class="button-outline" :disabled="mutationsLocked" :aria-expanded="trashOpen" @click="toggleTrash">{{ trashOpen ? 'Fechar lixeira' : 'Abrir lixeira' }}</button>
+        <div v-if="trashOpen">
+          <p>{{ copies.length ? 'Até 20 exclusões recentes. A restauração cria um rascunho e mantém a cópia.' : 'Nenhuma cópia disponível.' }}</p>
+          <div v-for="copy in copies" :key="copy.archiveId" class="trash-entry">
+            <span>{{ copy.nome }} · {{ new Date(copy.deletedAt).toLocaleString('pt-BR') }}</span>
+            <button class="button-outline" :disabled="mutationsLocked || dirty || isActive(copy.id)" @click="restoreCopy(copy)">
+              {{ isActive(copy.id) ? 'Já cadastrado' : 'Restaurar' }}
+            </button>
+          </div>
+        </div>
+      </section>
       <section class="admin-publication" aria-label="Publicação do catálogo"><p v-if="!catalogReady">Aguarde a leitura do catálogo para conferir a disponibilidade da publicação.</p><p v-else-if="!publishEnabled">Você pode salvar rascunhos aqui. O catálogo público mantém a última versão publicada.</p><p v-else>Salve suas alterações e publique quando estiver tudo pronto. O site mantém a última versão até a nova publicação terminar.</p><button class="button-primary" :disabled="!publishEnabled || dirty || mutationsLocked" @click="publish">{{ publishing ? 'Solicitando publicação…' : 'Publicar catálogo' }}</button><small v-if="catalogReady && !publishEnabled">Publicação indisponível neste ambiente.</small><small v-else-if="catalogReady && dirty">Salve ou cancele as alterações antes de publicar.</small></section>
       <p v-if="message" class="admin-feedback" role="status">{{ message }}</p>
       <p v-if="error" class="admin-feedback error" role="alert">{{ error }}</p>
@@ -65,6 +77,31 @@ import { adminAuth, adminRequest, prepareImage } from '../services/adminApi'
 import { OWNER_ENTRY_PATH } from '../config/adminRoutes.js'
 import { Plus, Pencil, Trash2, LogOut, ArrowUpRight, ImagePlus, X, Check, FlaskConical } from 'lucide-vue-next'
 const router=useRouter()
+const commercialPanel = import.meta.env.MODE === 'netlify-commercial'
+const trashOpen=ref(false), copies=ref([]), readingTrash=ref(false)
+const isActive=id=>items.value.some(item=>item.docId===id)
+async function toggleTrash(){
+  if(mutationsLocked.value)return
+  if(trashOpen.value){trashOpen.value=false;return}
+  readingTrash.value=true;error.value='';message.value=''
+  try{
+    copies.value=(await adminRequest('get',{params:{action:'trash'}})).copies
+    trashOpen.value=true
+  }catch(e){error.value=e.message}
+  finally{readingTrash.value=false}
+}
+async function restoreCopy(copy){
+  if(mutationsLocked.value || dirty.value || isActive(copy.id))return
+  if(!window.confirm('Restaurar “'+copy.nome+'” como rascunho?'))return
+  saving.value=true;error.value='';message.value=''
+  try{
+    const result=await adminRequest('post',{params:{action:'restore',id:copy.archiveId}})
+    await applySaved(result,copy.id,true)
+    search.value=''
+    message.value='Imóvel restaurado. O catálogo público continua igual.'
+  }catch(e){error.value=e.message}
+  finally{saving.value=false}
+}
 const netlifyDev = import.meta.env.MODE === 'netlify-dev'
 const netlify = netlifyDev || import.meta.env.MODE === 'netlify-commercial'
 const { thumbnail, remember } = useAdminPhotos(adminRequest, netlify)
@@ -77,7 +114,7 @@ const form=ref(empty()), baseline=ref('')
 const snapshot=()=>JSON.stringify({form:form.value,photos:photos.value})
 baseline.value=snapshot()
 const dirty=computed(()=>snapshot()!==baseline.value)
-const operationPending=computed(()=>saving.value || uploading.value || publishing.value || signingOut.value)
+const operationPending=computed(()=>readingTrash.value || saving.value || uploading.value || publishing.value || signingOut.value)
 const mutationsLocked=computed(()=>!catalogReady.value || operationPending.value)
 const filtered=computed(()=>catalogReady.value ? items.value.filter(item=>String(item.nome||'').toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR'))) : [])
 function imageFallback(e) { e.target.onerror=null; if(!e.target.src.endsWith('/default-placeholder.jpg'))e.target.src='/default-placeholder.jpg' }
@@ -208,6 +245,7 @@ async function remove(item){
     const result=await adminRequest('delete',{params:{id:item.docId}})
     if(editing.value===item.docId){editing.value=null;form.value=empty();photos.value=[];baseline.value=snapshot()}
     const confirmed=result?.deletedId===item.docId && result.ok===true
+    trashOpen.value=false
     if(confirmed)items.value=items.value.filter(entry=>entry.docId!==item.docId)
     const reloaded=confirmed || await load()
     message.value=reloaded ? savedMessage('delete') : 'Exclusão salva, mas não foi possível recarregar a lista. Tente carregar a lista novamente antes de continuar.'
@@ -259,6 +297,9 @@ onBeforeRouteLeave(()=>operationPending.value ? false : mayDiscard())
   .admin-shell { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .admin-shell :is(input,button,textarea,select,a) { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   #prazo-ajuda { display:block; color:#475569; margin-top:6px; font-size:14px; line-height:1.45; }
+.admin-trash { margin-block:1rem; overflow-wrap:anywhere; }
+.admin-trash p { margin-block:1rem; }
+.trash-entry { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem; padding-block:.75rem; border-bottom:1px solid #e0e2e8; }
 .admin-publication { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; padding:1.25rem 0; margin-bottom:1rem; border-bottom:1px solid #e0e2e8; }
 .admin-publication p { flex:1 1 20rem; margin:0; }
 .admin-publication small { flex-basis:100%; }

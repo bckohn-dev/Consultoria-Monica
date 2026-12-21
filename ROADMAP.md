@@ -58,3 +58,47 @@ Em caso de regressão, restaurar o último deploy válido do Dev e reverter o co
 - [x] 305 testes da aplicação, 30 do adaptador, builds de fixture e Preview visual e ensaio comercial offline.
 - [x] Novo deploy exclusivo do Netlify Dev. Login existente, nove miniaturas no painel, envio da imagem detalhada sem salvar, nove capas, galeria por teclado, 13 URLs com metadados e sitemap, sessão anônima 401, erros 404 e noindex. Nenhuma republicação de imóveis.
 - [ ] Manter a ativação comercial em decisão separada, com identidade dedicada, revisão de cobrança, transferência validada de fotos, manifesto e reversão.
+
+## Homologação comercial isolada no Spark
+
+- [x] Separar identidade do Firebase comercial da Vercel e do Dev.
+- [x] Conferir cópia pública de 9 imóveis e 26 fotos em três tamanhos no novo Netlify.
+- [x] Substituir chave e validar localmente o acesso dedicado ao Spark.
+- [x] Publicar verificação de sessão sem chave privada no servidor. Login validado no ensaio autenticado abaixo.
+- [x] Registrar app Web e cadastrar domínio isolado no Authentication.
+- [x] Homologar login por link de e-mail. Login Google segue desativado.
+- [x] Importar os nove imóveis e conferir o resultado pelo serializador público.
+- [x] Comparar catálogo após publicação manual autenticada.
+- [x] Homologar o domínio temporário, revisar limites e ensaiar a reversão entre versões do site isolado. A troca de domínio segue pendente.
+
+### Evidências da homologação sem chave
+
+305 testes do site e 35 do adaptador passaram, com build de fixture e pacote comercial candidato. O painel respondeu 401 sem sessão e o Firestore negou leitura anônima das duas coleções com 403. O catálogo manteve 9 registros, 13 páginas verificadas e duas rotas 404. Esta primeira etapa não incluiu sessão real.
+
+O modelo scripts/netlify-dev/spark.rules.example usa endereços fictícios. Os dois administradores verificados podem editar diretamente os rascunhos e excluir fora do fluxo de arquivamento do painel. O cache e a versão pública continuam separados. Para reverter, restaurar no Spark a regra anterior de negação total e no site isolado o deploy anterior à autenticação. Preservar dados e versões publicadas. A chave local da migração permanece independente da função e deve ser revisada para revogação.
+
+### Ensaio integrado do painel Spark
+
+O teste spark-flow.check.mjs compila a entrada do painel com Firebase e Netlify simulados em memória. Verifica a recusa de uma conta desativada, processamento real de JPEG sintético, miniatura, cadastro, edição, publicação, limite de frequência, arquivamento e preservação da versão publicada. Passaram 305 testes do site, 36 do adaptador e o build de fixture. Este ensaio não valida provedores, regras remotas nem sessões reais. A reversão consiste em retirar o teste e esta anotação, sem impacto nos dados.
+
+### Acesso por link no candidato Spark
+
+Apenas o pacote comercial usa o fluxo de link por e-mail. O painel pede o endereço novamente e retira os parâmetros de autenticação do histórico. O provedor de e-mail e senha também é habilitado pelo Firebase. O controle administrativo continua exigindo endereço verificado na lista autorizada. O limite gratuito é de cinco e-mails de login por dia. Passaram 305 testes do site, 36 do adaptador e o build candidato. Login real confirmado na etapa seguinte. Para reverter, restaurar o deploy anterior no site isolado e desativar o provedor somente no Spark novo.
+
+### Homologação autenticada do painel Spark em 21/12/2026
+
+O painel carregou os nove imóveis com a sessão por e-mail. Novo imóvel focou o campo de nome. O cadastro com JPEG sintético e a edição do nome e preço mantiveram a revisão pública 1797764373610. A publicação manual 1797849716515 expôs o registro temporário com seus dados editados e três variantes WebP. Os nove registros existentes permaneceram iguais.
+
+A exclusão salvou o rascunho e preservou a versão pública até a segunda publicação. A revisão 1797849837842 restaurou os nove registros originais em igualdade profunda, incluindo a ordem. Sitemap com 13 páginas. Página de teste e três imagens retornaram 404. Sessão anônima retornou 401. A exclusão preserva material privado de recuperação. Não foi exercitada a restauração pela lixeira. A reversão deste registro documental não muda dados. O domínio comercial e a produção não fizeram parte do ensaio.
+
+### Lixeira, consumo e reversão em homologação · 21/12/2026
+
+A recuperação do cadastro fictício foi verificada com sessão real. Após recarregar, o painel manteve nome, preço, áreas e miniatura WebP. O controle de duplicação ficou desabilitado para o registro ativo. O teste voltou à lixeira sem publicação. Revisão 1797849837842 preservada, nove imóveis iguais ao backup, 13 páginas no sitemap e 404 para a rota e as três variantes temporárias. O teste anterior que não cobriu restauração foi complementado por este ensaio.
+
+As auditorias npm da raiz e do adaptador não apontaram vulnerabilidades conhecidas. Passaram 305 testes do site e 36 do adaptador, incluindo restauração, conflito e preservação do manifesto. Build de fixture e pacote comercial candidato concluídos. Equipe Free com um proprietário e sem cota excedida. Cinco variáveis no contexto principal do site isolado, sem chave administrativa. Sem Git conectado, domínio personalizado ou aliases.
+
+O relatório mensal detalhado da equipe mostrou 58,5 MB de transferência, aproximadamente 1,1 mil chamadas de funções e zero minutos de build. O resumo indicou 0 KB, portanto usar o relatório detalhado para acompanhar o consumo. Nas últimas 24 horas o Firestore Spark exibiu 28 leituras, 9 gravações e nenhuma medição de exclusões. Os gráficos podem atrasar. Não estimar o mês de produção por essa amostra.
+
+A versão com lixeira foi revertida para a versão de login e reativada no site isolado. O arquivo JS mudou e retornou ao original. A API administrativa retornou 401 sem sessão nos três estados. DNS e produção não foram alterados. Antes de uma mudança comercial, revisar a revogação da identidade de migração e os acessos diretos ao banco, a cota de links por e-mail e o plano de contingência da Vercel.
+
+O PR de integração Spark usa a prévia visual da Vercel somente em feature/netlify-spark. Essa prévia usa dados fictícios e bloqueia credenciais administrativas. A development mantém a configuração Dev. Reverter a inclusão da branch desativa a prévia visual específica.

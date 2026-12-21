@@ -11,7 +11,7 @@ test('miniaturas usam apenas o caminho local de mídia publicado', () => {
     expect(galleryThumbnail(src)).toBe(src)
 })
 
-test.each(['feature/netlify-dev-photos','feature/netlify-commercial-config'])('prévia visual sem credenciais em %s', branch => {
+test.each(['feature/netlify-dev-photos','feature/netlify-commercial-config','feature/netlify-spark'])('prévia visual sem credenciais em %s', branch => {
   const env = { VERCEL_ENV:'preview', VERCEL_GIT_COMMIT_REF:branch }
   expect(visualPreview(env)).toBe(true)
   expect(visualPreview({...env,VERCEL_GIT_COMMIT_REF:branch+'-other'})).toBe(false)
