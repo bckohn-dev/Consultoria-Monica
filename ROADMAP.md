@@ -100,3 +100,5 @@ As auditorias npm da raiz e do adaptador não apontaram vulnerabilidades conheci
 O relatório mensal detalhado da equipe mostrou 58,5 MB de transferência, aproximadamente 1,1 mil chamadas de funções e zero minutos de build. O resumo indicou 0 KB, portanto usar o relatório detalhado para acompanhar o consumo. Nas últimas 24 horas o Firestore Spark exibiu 28 leituras, 9 gravações e nenhuma medição de exclusões. Os gráficos podem atrasar. Não estimar o mês de produção por essa amostra.
 
 A versão com lixeira foi revertida para a versão de login e reativada no site isolado. O arquivo JS mudou e retornou ao original. A API administrativa retornou 401 sem sessão nos três estados. DNS e produção não foram alterados. Antes de uma mudança comercial, revisar a revogação da identidade de migração e os acessos diretos ao banco, a cota de links por e-mail e o plano de contingência da Vercel.
+
+O PR de integração Spark usa a prévia visual da Vercel somente em feature/netlify-spark. Essa prévia usa dados fictícios e bloqueia credenciais administrativas. A development mantém a configuração Dev. Reverter a inclusão da branch desativa a prévia visual específica.
