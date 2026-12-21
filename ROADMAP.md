@@ -64,16 +64,16 @@ Em caso de regressão, restaurar o último deploy válido do Dev e reverter o co
 - [x] Separar identidade do Firebase comercial da Vercel e do Dev.
 - [x] Conferir cópia pública de 9 imóveis e 26 fotos em três tamanhos no novo Netlify.
 - [x] Substituir chave e validar localmente o acesso dedicado ao Spark.
-- [x] Publicar verificação de sessão sem chave privada no servidor. Teste com login real pendente.
+- [x] Publicar verificação de sessão sem chave privada no servidor. Login validado no ensaio autenticado abaixo.
 - [x] Registrar app Web e cadastrar domínio isolado no Authentication.
-- [ ] Resolver contato de suporte sem ampliar acessos e homologar o login.
+- [x] Homologar login por link de e-mail. Login Google segue desativado.
 - [x] Importar os nove imóveis e conferir o resultado pelo serializador público.
-- [ ] Comparar catálogo após publicação manual autenticada.
+- [x] Comparar catálogo após publicação manual autenticada.
 - [ ] Homologar o domínio temporário, revisar limites e testar reversão antes de solicitar autorização para produção.
 
 ### Evidências da homologação sem chave
 
-305 testes do site e 35 do adaptador passaram, com build de fixture e pacote comercial candidato. O painel respondeu 401 sem sessão e o Firestore negou leitura anônima das duas coleções com 403. O catálogo manteve 9 registros, 13 páginas verificadas e duas rotas 404. Login, gravação, upload e publicação com sessão real aguardam ativação do provedor.
+305 testes do site e 35 do adaptador passaram, com build de fixture e pacote comercial candidato. O painel respondeu 401 sem sessão e o Firestore negou leitura anônima das duas coleções com 403. O catálogo manteve 9 registros, 13 páginas verificadas e duas rotas 404. Esta primeira etapa não incluiu sessão real.
 
 O modelo scripts/netlify-dev/spark.rules.example usa endereços fictícios. Os dois administradores verificados podem editar diretamente os rascunhos e excluir fora do fluxo de arquivamento do painel. O cache e a versão pública continuam separados. Para reverter, restaurar no Spark a regra anterior de negação total e no site isolado o deploy anterior à autenticação. Preservar dados e versões publicadas. A chave local da migração permanece independente da função e deve ser revisada para revogação.
 
@@ -83,4 +83,10 @@ O teste spark-flow.check.mjs compila a entrada do painel com Firebase e Netlify 
 
 ### Acesso por link no candidato Spark
 
-Apenas o pacote comercial usa o fluxo de link por e-mail. O painel pede o endereço novamente e retira os parâmetros de autenticação do histórico. O provedor de e-mail e senha também é habilitado pelo Firebase. O controle administrativo continua exigindo endereço verificado na lista autorizada. O limite gratuito é de cinco e-mails de login por dia. Passaram 305 testes do site, 36 do adaptador e o build candidato. Confirmar login real antes de liberar. Para reverter, restaurar o deploy anterior no site isolado e desativar o provedor somente no Spark novo.
+Apenas o pacote comercial usa o fluxo de link por e-mail. O painel pede o endereço novamente e retira os parâmetros de autenticação do histórico. O provedor de e-mail e senha também é habilitado pelo Firebase. O controle administrativo continua exigindo endereço verificado na lista autorizada. O limite gratuito é de cinco e-mails de login por dia. Passaram 305 testes do site, 36 do adaptador e o build candidato. Login real confirmado na etapa seguinte. Para reverter, restaurar o deploy anterior no site isolado e desativar o provedor somente no Spark novo.
+
+### Homologação autenticada do painel Spark em 21/12/2026
+
+O painel carregou os nove imóveis com a sessão por e-mail. Novo imóvel focou o campo de nome. O cadastro com JPEG sintético e a edição do nome e preço mantiveram a revisão pública 1797764373610. A publicação manual 1797849716515 expôs o registro temporário com seus dados editados e três variantes WebP. Os nove registros existentes permaneceram iguais.
+
+A exclusão salvou o rascunho e preservou a versão pública até a segunda publicação. A revisão 1797849837842 restaurou os nove registros originais em igualdade profunda, incluindo a ordem. Sitemap com 13 páginas. Página de teste e três imagens retornaram 404. Sessão anônima retornou 401. A exclusão preserva material privado de recuperação. Não foi exercitada a restauração pela lixeira. A reversão deste registro documental não muda dados. O domínio comercial e a produção não fizeram parte do ensaio.
