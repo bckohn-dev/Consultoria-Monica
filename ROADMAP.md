@@ -69,7 +69,7 @@ Em caso de regressão, restaurar o último deploy válido do Dev e reverter o co
 - [x] Homologar login por link de e-mail. Login Google segue desativado.
 - [x] Importar os nove imóveis e conferir o resultado pelo serializador público.
 - [x] Comparar catálogo após publicação manual autenticada.
-- [ ] Homologar o domínio temporário, revisar limites e testar reversão antes de solicitar autorização para produção.
+- [x] Homologar o domínio temporário, revisar limites e ensaiar a reversão entre versões do site isolado. A troca de domínio segue pendente.
 
 ### Evidências da homologação sem chave
 
@@ -90,3 +90,13 @@ Apenas o pacote comercial usa o fluxo de link por e-mail. O painel pede o endere
 O painel carregou os nove imóveis com a sessão por e-mail. Novo imóvel focou o campo de nome. O cadastro com JPEG sintético e a edição do nome e preço mantiveram a revisão pública 1797764373610. A publicação manual 1797849716515 expôs o registro temporário com seus dados editados e três variantes WebP. Os nove registros existentes permaneceram iguais.
 
 A exclusão salvou o rascunho e preservou a versão pública até a segunda publicação. A revisão 1797849837842 restaurou os nove registros originais em igualdade profunda, incluindo a ordem. Sitemap com 13 páginas. Página de teste e três imagens retornaram 404. Sessão anônima retornou 401. A exclusão preserva material privado de recuperação. Não foi exercitada a restauração pela lixeira. A reversão deste registro documental não muda dados. O domínio comercial e a produção não fizeram parte do ensaio.
+
+### Lixeira, consumo e reversão em homologação · 21/12/2026
+
+A recuperação do cadastro fictício foi verificada com sessão real. Após recarregar, o painel manteve nome, preço, áreas e miniatura WebP. O controle de duplicação ficou desabilitado para o registro ativo. O teste voltou à lixeira sem publicação. Revisão 1797849837842 preservada, nove imóveis iguais ao backup, 13 páginas no sitemap e 404 para a rota e as três variantes temporárias. O teste anterior que não cobriu restauração foi complementado por este ensaio.
+
+As auditorias npm da raiz e do adaptador não apontaram vulnerabilidades conhecidas. Passaram 305 testes do site e 36 do adaptador, incluindo restauração, conflito e preservação do manifesto. Build de fixture e pacote comercial candidato concluídos. Equipe Free com um proprietário e sem cota excedida. Cinco variáveis no contexto principal do site isolado, sem chave administrativa. Sem Git conectado, domínio personalizado ou aliases.
+
+O relatório mensal detalhado da equipe mostrou 58,5 MB de transferência, aproximadamente 1,1 mil chamadas de funções e zero minutos de build. O resumo indicou 0 KB, portanto usar o relatório detalhado para acompanhar o consumo. Nas últimas 24 horas o Firestore Spark exibiu 28 leituras, 9 gravações e nenhuma medição de exclusões. Os gráficos podem atrasar. Não estimar o mês de produção por essa amostra.
+
+A versão com lixeira foi revertida para a versão de login e reativada no site isolado. O arquivo JS mudou e retornou ao original. A API administrativa retornou 401 sem sessão nos três estados. DNS e produção não foram alterados. Antes de uma mudança comercial, revisar a revogação da identidade de migração e os acessos diretos ao banco, a cota de links por e-mail e o plano de contingência da Vercel.

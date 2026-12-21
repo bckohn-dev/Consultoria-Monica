@@ -40,3 +40,12 @@ Com autorização de implantação separada, a compilação comercial usa o mesm
 6. Se houver falha, congelar edições, restaurar a implantação e o DNS anteriores autorizados e verificar novamente antes de liberar o painel. Restaurar dados, fotos e manifesto separadamente se necessário. Preservar alterações feitas após a migração para conciliação.
 
 A simulação não confirma IAM, autorização Google, disponibilidade de escopos, DNS, TLS, cobertura de cobrança ou execução das funções no novo projeto. Nenhum comando deste guia autoriza alterar a infraestrutura.
+
+## Recuperação e reversão
+
+Abrir a lixeira sob demanda consulta no máximo 20 cópias recentes, em ordem de exclusão. A ação exige autorização, valida o documento e as referências das fotos e cria um rascunho somente se o identificador estiver livre. A cópia continua arquivada. Conferir o conteúdo antes de publicar manualmente. A operação restaura os campos do formulário, sem repor o horário de edição anterior. Cópias antigas fora da lista exigem recuperação assistida. A lixeira não substitui backup independente. As regras permitem exclusão direta pelos dois administradores fora do fluxo do painel.
+
+1. Suspender alterações editoriais. Registrar domínio, projeto, versão ativa, versão anterior pronta, revisão do manifesto, cópia do banco, fotos e DNS antes de qualquer troca. Conferir que o destino de retorno segue disponível e autorizado para o uso comercial.
+2. Para falha apenas de código, selecionar a implantação anterior pronta no mesmo site. Confirmar a versão ativa, o arquivo JS, o retorno 401 da sessão anônima, a contagem, a revisão e o conteúdo do catálogo. Em homologação, reativar a versão atual e repetir a comparação. Não restaurar o banco por causa de uma falha de código.
+3. Se o manifesto ou fotos foram afetados, conferir cópias e hashes antes de restaurar as variantes e os marcadores. Reconciliar novas edições, validar os rascunhos e só então autorizar nova publicação. Conferir o resultado após o cache. Nunca sobrescrever uma revisão mais recente sem revisão humana.
+4. Se for preciso retornar ao provedor anterior após uma futura migração, confirmar autorização específica, HTTPS, compatibilidade de dados e registros DNS originais. Preservar MX e TXT. Conferir o domínio raiz e aliases, rotas, imagens e acesso antes de reabrir edições. O ensaio de homologação não valida a troca real de DNS.

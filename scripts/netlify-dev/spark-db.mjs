@@ -67,5 +67,30 @@ export function sparkDatabase({raw,uid},send=fetch){
       {delete:doc.name,currentDocument:{updateTime:doc.updateTime}}
     ]})
   }
-  return {list,save,archive}
+  const bin=collection+'_lixeira'
+  async function trash(){
+    const rows=await call(':runQuery',{structuredQuery:{
+      from:[{collectionId:bin}],limit:20,
+      orderBy:[{field:{fieldPath:'deletedAt'},direction:'DESCENDING'}],
+      select:{fields:['originalId','data.nome','deletedAt'].map(fieldPath=>({fieldPath}))}
+    }})
+    return rows.filter(r=>r.document).map(({document:{name,fields}})=>({
+      archiveId:documentId(name.split('/').pop()),id:documentId(fields.originalId.stringValue),
+      nome:fields.data.mapValue.fields.nome.stringValue,deletedAt:fields.deletedAt.timestampValue
+    }))
+  }
+  async function restore(archiveId,validate){
+    const path='/'+bin+'/'+documentId(archiveId)
+    const doc=await call(path)
+    const id=documentId(doc.fields.originalId.stringValue)
+    if(doc.name!==root+path||!(/^[a-z0-9-]{1,100}$/).test(id))throw failure(409)
+    const fields=doc.fields.data.mapValue.fields
+    const raw=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,decode(v)]))
+    if(raw.id!==id)throw failure(409)
+    const data=await validate(raw)
+    // The archived version remains immutable. Create only if the ID is still free.
+    await save(id,data,true)
+    return {id,changes:{...data,id}}
+  }
+  return {list,save,archive,trash,restore}
 }

@@ -28,12 +28,14 @@ export async function panel(req,res,processor){
     if(action==='session')return res.json({...flags,email:user.email})
     const db=sparkDatabase(user)
     const services=devServices(getStore({name:photos,consistency:'strong'}),processor)
+    if(action==='trash')return res.json({copies:await db.trash()})
     if(action==='thumbnail')return await services.thumbnail(id,res)
     if(method==='GET'){
       const docs=await db.list()
       return res.json({...flags,imoveis:docs.map(d=>({...d.data(),docId:d.id}))})
     }
     await limit(getStore({name:'mcn-write-limits',consistency:'strong'}),user.uid)
+    if(action==='restore')return res.status(201).json(await db.restore(id,services.validate))
     if(action==='publish')return res.status(202).json(await publishDocuments(db.list))
     if(action==='upload'){
       const {bytes,type}=imageInput(body)
