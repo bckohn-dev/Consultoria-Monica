@@ -116,3 +116,7 @@ O PR de integração Spark usa a prévia visual da Vercel somente em feature/net
 - [x] Cadastro, edição, persistência, cancelamento, exclusão de teste e isolamento do catálogo em 1410172. Nove imóveis ativos ao final. Lixeira visual exclusiva do perfil comercial.
 - [x] Incluir /catalogo/ no retorno dos detalhes pelo link do painel e no teste de regressão. Repetir npm test -- --run, testes de scripts/netlify-dev, build:fixture e homologação antes de integrar. Retorno Dev disponível em 6b277cc514dda2acbb54ccdc. Não promover o pacote anterior.
 - [x] 310 testes da aplicação, 36 do adaptador e build:fixture aprovados após o ajuste.
+
+## PR #28 · Prévia visual Vercel
+
+- A primeira compilação recusou a ausência de credenciais Dev. Usar a prévia fictícia sem painel apenas para fix/catalog-back-navigation no contexto preview. Validar a recusa de configurações administrativas e de branches semelhantes. Reverter a inclusão na lista ao desativar a prévia. A homologação dinâmica permanece no Netlify Dev em a3c9c69.
