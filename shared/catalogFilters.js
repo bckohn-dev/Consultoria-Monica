@@ -1,3 +1,5 @@
+import { propertyNumber } from './propertyNumbers.js';
+import { propertyFlag } from './propertyFlags.js';
 const invalid = () => { throw Object.assign(new Error('Parâmetros de busca inválidos.'), { status: 400 }); };
 
 export function readFilters(query = {}) {
@@ -20,16 +22,16 @@ export function readFilters(query = {}) {
 }
 
 export function matchesFilters(property, filters, legacySearch = false) {
-  const rooms = Number(property.quartos);
-  const price = Number(property.preco);
+  const rooms = propertyNumber(property.quartos);
+  const price = propertyNumber(property.preco);
   if (filters.quartos !== undefined) {
     if (!legacySearch && filters.quartos === 3) {
       if (!(rooms >= 3)) return false;
     } else if (rooms !== filters.quartos) return false;
   }
-  if (filters.precoMin !== undefined && !(price >= filters.precoMin)) return false;
-  if (filters.precoMax !== undefined && !(price <= filters.precoMax)) return false;
-  if (filters.garagem !== undefined && Boolean(property.vagaGaragem ?? property.garagem) !== filters.garagem) return false;
-  if (filters.suite !== undefined && Boolean(property.suite) !== filters.suite) return false;
+  if (filters.precoMin !== undefined && (price === null || !(price >= filters.precoMin))) return false;
+  if (filters.precoMax !== undefined && (price === null || !(price <= filters.precoMax))) return false;
+  if (filters.garagem !== undefined && propertyFlag(property.vagaGaragem ?? property.garagem) !== filters.garagem) return false;
+  if (filters.suite !== undefined && propertyFlag(property.suite) !== filters.suite) return false;
   return true;
 }

@@ -15,6 +15,7 @@ describe('Reserved entry hosting policy', () => {
   it('returns 404 for legacy admin entry URLs', () => {
     const route = routes.find(r => r.src?.includes('admin|login'))
     expect(route.status).toBe(404)
-    expect(route.dest).toBe('/index.html')
+    expect(route.dest).toBe('/404.html')
+    expect(route.headers['X-Robots-Tag']).toContain('noindex')
   })
 })

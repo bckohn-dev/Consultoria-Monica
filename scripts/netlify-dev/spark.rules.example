@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider in ['password','google.com']
+        && request.auth.token.email.lower() in ['admin1@example.invalid','admin2@example.invalid'];
+    }
+    match /imoveis_netlify/{id} {
+      allow get, delete: if admin();
+      allow list: if admin() && request.query.limit <= 501;
+      allow create, update: if admin() && id.matches('[a-z0-9-]{1,100}')
+        && request.resource.data.id == id && request.resource.data.updatedAt == request.time
+        && request.resource.data.nome is string && request.resource.data.fotos is list
+        && request.resource.data.fotos.size() <= 20;
+    }
+    match /imoveis_netlify_lixeira/{id} {
+      allow read: if admin();
+      allow create: if admin() && request.resource.data.deletedBy == request.auth.uid
+        && request.resource.data.deletedAt == request.time
+        && request.resource.data.originalId == request.resource.data.data.id;
+    }
+  }
+}

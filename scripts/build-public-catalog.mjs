@@ -2,6 +2,8 @@ import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createSnapshot, boundedResponse, MAX_IMAGE_BYTES } from './catalogSnapshot.mjs';
 
+import { visualPreview } from './visualPreview.mjs';
+
 const output = new URL('../public/catalogo-publico/', import.meta.url);
 await mkdir(new URL('images/', output), {recursive:true});
 let documents, storage;
@@ -10,6 +12,16 @@ if (fixture) {
   if (process.env.VERCEL || process.env.VERCEL_ENV) throw new Error('Fixture export is local only');
   // Explicit isolated UI fixture: no credentials, network, or production photos.
   documents=JSON.parse(await readFile(new URL('../fixtures/catalogo-dev.json',import.meta.url),'utf8')).map(data=>({id:data.id,data:()=>({...data,foto:'/default-placeholder.jpg',fotos:[]})}));
+} else if (visualPreview(process.env)) {
+  // Explicitly synthetic, with no network reads and no administrative access.
+  documents = [1, 2, 3].map(i => ({
+    id: 'demo-' + i,
+    data: () => ({
+      id: 'demo-' + i, nome: 'Imóvel de demonstração ' + i, destaque: true,
+      preco: 100000 * i, quartos: i, areaMin: 30 * i, areaMax: 35 * i,
+      foto: '/default-placeholder.jpg', fotos: []
+    })
+  }));
 } else {
   const firebase = await import('../api/_firebaseAdmin.js');
   const {readOrInitializeRelease} = await import('../api/_catalogRelease.js');

@@ -1,11 +1,11 @@
 <template>
   <div class="site-page detail-page">
     <Header />
-    <main id="conteudo" tabindex="-1" class="detail-shell">
-      <router-link to="/catalogo" class="back-link"><ArrowLeft :size="16" aria-hidden="true" /> Voltar ao catálogo</router-link>
+    <main id="conteudo" tabindex="-1" class="detail-shell" :class="{ 'is-loading': loading }">
+      <router-link to="/catalogo" class="back-link" @click.capture="voltarAoCatalogo"><ArrowLeft :size="16" aria-hidden="true" /> Voltar ao catálogo</router-link>
       <div v-if="loading" class="state-box" role="status">Carregando detalhes...</div>
       <div v-else-if="erro" class="state-box" role="alert"><p>{{ erro }}</p><button class="button-primary" @click="fetchImovel(route.params.id)">Tentar novamente</button></div>
-      <p v-else-if="!imovel" class="state-box">Imóvel não encontrado.</p>
+      <h1 v-else-if="!imovel" class="state-box">Imóvel não encontrado.</h1>
       <template v-else>
         <div class="detail-heading"><div><p class="eyebrow">UM NOVO CAPÍTULO COMEÇA AQUI</p><h1>{{ imovel.nome }}</h1></div><FaixaMarca :marca="imovel.marca" com-rotulo /></div>
         <div class="detail-layout">
@@ -20,7 +20,7 @@
                 </template>
               </div>
               <div v-if="images.length > 1" class="detail-thumbs">
-                <button v-for="(src, i) in images" :key="i" :class="{ selected: i === activeIndex }" @click="activeIndex = i" :aria-label="'Ver foto ' + (i + 1)" :aria-pressed="i === activeIndex"><img :src="src" :alt="'Miniatura ' + (i + 1)" loading="lazy" @error="onThumbError(i)($event)" /></button>
+                <button v-for="(src, i) in images" :key="i" :class="{ selected: i === activeIndex }" @click="activeIndex = i" :aria-label="'Ver foto ' + (i + 1)" :aria-pressed="i === activeIndex"><img :src="galleryThumbnail(src)" :alt="'Miniatura ' + (i + 1)" loading="lazy" @error="onThumbError(i)($event)" /></button>
               </div>
             </section>
             <section class="detail-description">
@@ -29,7 +29,7 @@
                 <div><BedDouble :size="22" aria-hidden="true" /><strong>{{ imovel.quartos ?? 'Sob consulta' }}</strong><span>Quartos</span></div>
                 <div><Maximize :size="22" aria-hidden="true" /><strong>{{ areaTratada }}</strong><span>Área privativa</span></div>
                 <div><CarFront :size="22" aria-hidden="true" /><strong>{{ temGaragem ? 'Com vaga' : 'Sem vaga' }}</strong><span>Garagem</span></div>
-                <div><Bath :size="22" aria-hidden="true" /><strong>{{ imovel.suite ? 'Com suíte' : 'Sem suíte' }}</strong><span>Suíte</span></div>
+                <div><Bath :size="22" aria-hidden="true" /><strong>{{ propertyFlag(imovel.suite) ? 'Com suíte' : 'Sem suíte' }}</strong><span>Suíte</span></div>
               </div>
               <h3>Sobre o imóvel</h3><p>{{ descricaoFormatada }}</p>
             </section>
@@ -51,6 +51,10 @@
   </div>
 </template>
 <script setup>
+import { galleryThumbnail } from '../utils/galleryThumbnail.js'
+import { propertyFlag } from '../../shared/propertyFlags.js'
+import { formatPropertyPrice as formatPrice, formatPropertyArea } from '../utils/propertyFormat.js'
+import { applyPropertyMetadata, applyRouteMetadata, setRoutePrivacy } from '../router/pageMetadata.js'
 import FaixaMarca from '../components/FaixaMarca.vue'
 import Footer from '../components/Footer.vue'
 import Header from '../components/Header.vue'
@@ -58,6 +62,13 @@ import { catalogApi as axios } from '../services/catalogApi.js'
 import { useRoute } from 'vue-router'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { ArrowLeft, ArrowUpRight, BedDouble, Maximize, CarFront, Bath, ChevronLeft, ChevronRight, Images } from 'lucide-vue-next'
+
+function voltarAoCatalogo(event) {
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  if (!['/catalogo', '/catalogo/'].includes(window.history.state?.back)) return
+  event.preventDefault()
+  window.history.back()
+}
 
 const route = useRoute()
 const imovel = ref(null)
@@ -89,9 +100,20 @@ async function fetchImovel(id) {
   erro.value = null
   try {
     const res = await axios.get(`/api/imoveis/${encodeURIComponent(id)}`, { signal: controller.signal })
-    if (current === request) imovel.value = res.data
+    if (current === request) {
+      imovel.value = res.data
+      if (route.name === 'ImovelDetalhes' && route.params.id === id) applyPropertyMetadata(res.data)
+    }
   } catch (e) {
-    if (current === request && e.code !== 'ERR_CANCELED') erro.value = 'Não foi possível carregar este imóvel. Tente novamente.'
+    if (current !== request || e.code === 'ERR_CANCELED') return
+    if (e.code === 'PROPERTY_NOT_FOUND') {
+      if (route.name === 'ImovelDetalhes' && route.params.id === id) {
+        applyRouteMetadata({ name: 'NotFound' })
+        setRoutePrivacy(true)
+      }
+    } else {
+      erro.value = 'Não foi possível carregar este imóvel. Tente novamente.'
+    }
   } finally {
     if (current === request) loading.value = false
   }
@@ -103,26 +125,14 @@ watch(() => route.params.id, (id) => { if (id) fetchImovel(id) }, { immediate: t
 function onMainImageError(e) { e.target.onerror = null; if (!e.target.src.endsWith(fallback)) e.target.src = fallback }
 function onThumbError(i) { return (e) => { e.target.onerror = null; if (!e.target.src.endsWith(fallback)) e.target.src = fallback } }
 
-const areaTratada = computed(() => {
-  if (imovel.value?.areaMin !== undefined && imovel.value?.areaMax !== undefined) {
-    const min = imovel.value.areaMin
-    const max = imovel.value.areaMax
-    return min === max ? `${min} m²` : `${min} a ${max} m²`
-  }
-  return imovel.value?.area != null ? imovel.value.area + ' m²' : 'Sob consulta'
-})
-
-
-const formatPrice = valor =>
-  valor != null && valor !== '' && Number.isFinite(Number(valor))
-    ? Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'Sob consulta'
+const areaTratada = computed(() => formatPropertyArea(imovel.value || {}) ?? 'Sob consulta')
 const descricaoFormatada = computed(() => {
   const texto = imovel.value?.descricao
   if (!texto) return 'Fale com a Mônica para conhecer todos os detalhes deste imóvel.'
   // Normalize escaped newlines from stored copy; retain Vue's safe text rendering.
   return String(texto).replace(/\\r\\n|\\n|\\r/g, '\n').replace(/\r\n?/g, '\n')
 })
-const temGaragem = computed(() => Boolean(imovel.value?.vagaGaragem ?? imovel.value?.garagem))
+const temGaragem = computed(() => propertyFlag(imovel.value?.vagaGaragem ?? imovel.value?.garagem))
 const contatoUrl = computed(() => 'https://wa.me/5511945413470?text=' + encodeURIComponent('Olá, Mônica! Tenho interesse no imóvel ' + (imovel.value?.nome || '') + '. Pode me passar mais informações?'))
 function mudarFoto(delta) { activeIndex.value = (activeIndex.value + delta + images.value.length) % images.value.length }
 onBeforeUnmount(() => { request++; controller?.abort() })

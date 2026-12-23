@@ -2,7 +2,7 @@
   <section class="featured-carousel" aria-label="Imóveis em destaque">
     <div v-if="loading" class="feature-state" role="status">Carregando destaques...</div>
     <div v-else-if="erro" class="feature-state"><p>{{ erro }}</p><router-link to="/catalogo">Explorar o catálogo →</router-link></div>
-    <Swiper v-else :modules="[SwiperNavigation, SwiperPagination, SwiperA11y, SwiperKeyboard]" :keyboard="{ enabled: true, onlyInViewport: true }" :navigation="destaques.length > 1" :pagination="destaques.length > 1 ? { clickable: true } : false" :a11y="{ prevSlideMessage: 'Imóvel anterior', nextSlideMessage: 'Próximo imóvel', paginationBulletMessage: 'Ir para o destaque {{index}}' }" :loop="destaques.length >= 3" :slides-per-view="1">
+    <Swiper v-else :modules="[SwiperNavigation, SwiperPagination, SwiperA11y, SwiperKeyboard]" :keyboard="{ enabled: true, onlyInViewport: true }" :navigation="destaques.length > 1 ? { addIcons: false } : false" :pagination="destaques.length > 1 ? { clickable: true } : false" :a11y="{ prevSlideMessage: 'Imóvel anterior', nextSlideMessage: 'Próximo imóvel', paginationBulletMessage: 'Ir para o destaque {{index}}' }" :loop="destaques.length >= 3" :slides-per-view="1">
       <SwiperSlide v-for="item in destaques" :key="item.id">
         <router-link :to="['fallback', 'erro'].includes(item.id) ? '/catalogo' : '/imovel/' + encodeURIComponent(item.id)" class="feature-image-link" :aria-label="'Ver detalhes de ' + item.nome">
           <img :src="item.foto" :alt="'Imagem do imóvel ' + item.nome" width="900" height="700" />

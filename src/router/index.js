@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { applyRouteMetadata, setRoutePrivacy } from './pageMetadata.js';
 import { OWNER_ENTRY_PATH, OWNER_PANEL_PATH } from '../config/adminRoutes.js';
 
 const Home = () => import('../views/HomePage.vue');
@@ -23,7 +24,10 @@ export function createSiteRouter(history = createWebHistory()) {
   const router = createRouter({
     history,
     routes,
-    scrollBehavior(to, from, savedPosition) { return savedPosition || (to.hash ? { el: to.hash, top: 24 } : { top: 0 }) },
+    scrollBehavior(to, from, savedPosition) {
+      if (savedPosition) return { ...savedPosition, behavior: 'instant' }
+      return to.hash ? { el: to.hash, top: 24 } : { top: 0, behavior: 'instant' }
+    },
   });
 
   router.beforeEach(async to => {
@@ -36,18 +40,13 @@ export function createSiteRouter(history = createWebHistory()) {
       return true
     } catch { return OWNER_ENTRY_PATH }
   })
-  router.afterEach(to => {
-    if (typeof document === 'undefined') return
-    let robots = document.head.querySelector('meta[data-route-privacy]')
-    if (to.meta.noIndex) {
-      if (!robots) {
-        robots = document.createElement('meta')
-        robots.name = 'robots'
-        robots.setAttribute('data-route-privacy', '')
-        document.head.appendChild(robots)
-      }
-      robots.content = 'noindex, nofollow, noarchive'
-    } else { robots?.remove() }
+  router.afterEach((to, from, failure) => {
+    if (failure || typeof document === 'undefined') return
+    const sameProperty = to.name === 'ImovelDetalhes' && from.name === to.name && from.params.id === to.params.id
+    if (!sameProperty) {
+      applyRouteMetadata(to)
+      setRoutePrivacy(to.meta.noIndex)
+    }
   })
   return router
 }
