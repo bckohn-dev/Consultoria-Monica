@@ -21,10 +21,10 @@
       <p role="status">{{ loading ? 'Buscando imóveis…' : error ? 'Busca indisponível no momento' : validacao ? 'Revise os valores para atualizar a busca' : imoveis.length + (imoveis.length === 1 ? ' imóvel encontrado' : ' imóveis encontrados') }}</p>
       <label>Ordenar por <select v-model="ordem"><option value="">Ordem do catálogo</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option></select></label>
     </div>
-    <div v-if="loading" class="property-grid skeleton-grid" aria-hidden="true"><span class="sr-only">Carregando...</span><div v-for="n in 3" :key="n" class="property-skeleton"><div class="skeleton-photo"></div><div class="skeleton-copy"><span></span><span></span><span></span></div></div></div>
+    <div v-if="loading" class="property-grid skeleton-grid" aria-hidden="true"><span class="sr-only">Carregando...</span><div v-for="n in placeholders" :key="n" class="property-skeleton"><div class="skeleton-photo"></div><div class="skeleton-copy"><span></span><span></span><span></span></div></div></div>
     <div v-else-if="error" class="state-box" role="alert"><p>{{ error }}</p><button class="button-primary" @click="buscarImoveis">Tentar novamente</button></div>
     <div v-else-if="imoveis.length === 0" class="state-box"><h3>Nenhum imóvel encontrado.</h3><p>Experimente ampliar a faixa de preço ou limpar os filtros.</p><button class="clear-filters" @click="resetarFiltros">Limpar filtros</button></div>
-    <div v-else class="property-grid"><ImovelCard v-for="imovel in ordenados" :key="imovel.id" :imovel="imovel" /></div>
+    <div v-else class="property-grid" @click.capture="lembrarBusca"><ImovelCard v-for="imovel in ordenados" :key="imovel.id" :imovel="imovel" /></div>
   </section>
 </template>
 <script setup>
@@ -37,6 +37,25 @@ defineProps({ showHeading: { type: Boolean, default: true } })
 const vazio = () => ({ quartos: '', precoMin: '', precoMax: '', garagem: '', suite: '' })
 const searchForm = ref(null)
 const imoveis = ref([]), filtros = ref(vazio()), loading = ref(false), error = ref(null), validacao = ref(''), ordem = ref('')
+// Keep this search with its browser history entry, never with a new visit.
+const previous = window.history.state?.mcnSearch
+const placeholders = ref(3)
+if (previous?.path === window.location.pathname) {
+  for (const key of Object.keys(vazio())) {
+    filtros.value[key] = previous.filters[key] ?? ''
+  }
+  ordem.value = previous.order
+  placeholders.value = Math.min(100, Math.max(1, previous.count))
+}
+let applied = vazio()
+function lembrarBusca(event) {
+  if (!event.target.closest('a[href^="/imovel/"]')) return
+  const mcnSearch = {
+    path: window.location.pathname, filters: applied,
+    order: ordem.value, count: imoveis.value.length,
+  }
+  window.history.replaceState({ ...window.history.state, mcnSearch }, '')
+}
 const filtrosAtivos = computed(() => {
   const f = filtros.value
   const currency = value => Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
@@ -91,7 +110,11 @@ async function buscarImoveis() {
   try {
     const params = Object.fromEntries(Object.entries(filtros.value).filter(([,v]) => v !== ''))
     const response = await axios.get('/api/imoveis', { params, signal: controller.signal })
-    if (current === request) imoveis.value = Array.isArray(response.data) ? response.data : []
+    if (current === request) {
+      applied = params
+      imoveis.value = Array.isArray(response.data) ? response.data : []
+      placeholders.value = Math.min(100, Math.max(1, imoveis.value.length))
+    }
   } catch (err) {
     if (current === request && err.code !== 'ERR_CANCELED') error.value = 'Erro ao buscar imóveis. Tente novamente.'
   } finally {

@@ -2,7 +2,7 @@
   <div class="site-page detail-page">
     <Header />
     <main id="conteudo" tabindex="-1" class="detail-shell" :class="{ 'is-loading': loading }">
-      <router-link to="/catalogo" class="back-link"><ArrowLeft :size="16" aria-hidden="true" /> Voltar ao catálogo</router-link>
+      <router-link to="/catalogo" class="back-link" @click.capture="voltarAoCatalogo"><ArrowLeft :size="16" aria-hidden="true" /> Voltar ao catálogo</router-link>
       <div v-if="loading" class="state-box" role="status">Carregando detalhes...</div>
       <div v-else-if="erro" class="state-box" role="alert"><p>{{ erro }}</p><button class="button-primary" @click="fetchImovel(route.params.id)">Tentar novamente</button></div>
       <h1 v-else-if="!imovel" class="state-box">Imóvel não encontrado.</h1>
@@ -62,6 +62,13 @@ import { catalogApi as axios } from '../services/catalogApi.js'
 import { useRoute } from 'vue-router'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { ArrowLeft, ArrowUpRight, BedDouble, Maximize, CarFront, Bath, ChevronLeft, ChevronRight, Images } from 'lucide-vue-next'
+
+function voltarAoCatalogo(event) {
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  if (window.history.state?.back !== '/catalogo') return
+  event.preventDefault()
+  window.history.back()
+}
 
 const route = useRoute()
 const imovel = ref(null)

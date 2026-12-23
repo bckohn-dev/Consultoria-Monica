@@ -24,7 +24,10 @@ export function createSiteRouter(history = createWebHistory()) {
   const router = createRouter({
     history,
     routes,
-    scrollBehavior(to, from, savedPosition) { return savedPosition || (to.hash ? { el: to.hash, top: 24 } : { top: 0 }) },
+    scrollBehavior(to, from, savedPosition) {
+      if (savedPosition) return { ...savedPosition, behavior: 'instant' }
+      return to.hash ? { el: to.hash, top: 24 } : { top: 0, behavior: 'instant' }
+    },
   });
 
   router.beforeEach(async to => {

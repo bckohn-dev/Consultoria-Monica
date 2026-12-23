@@ -102,3 +102,11 @@ O relatório mensal detalhado da equipe mostrou 58,5 MB de transferência, aprox
 A versão com lixeira foi revertida para a versão de login e reativada no site isolado. O arquivo JS mudou e retornou ao original. A API administrativa retornou 401 sem sessão nos três estados. DNS e produção não foram alterados. Antes de uma mudança comercial, revisar a revogação da identidade de migração e os acessos diretos ao banco, a cota de links por e-mail e o plano de contingência da Vercel.
 
 O PR de integração Spark usa a prévia visual da Vercel somente em feature/netlify-spark. Essa prévia usa dados fictícios e bloqueia credenciais administrativas. A development mantém a configuração Dev. Reverter a inclusão da branch desativa a prévia visual específica.
+
+## Retorno ao catálogo · base 9e33bc1
+
+- [x] Restaurar filtros, ordenação e espaço dos cartões ao voltar pelo navegador ou pelo link dos detalhes. Usar rolagem instantânea na restauração.
+- [x] Validar 309 testes da aplicação, 36 do adaptador Netlify e build:fixture.
+- [x] Vercel · Ignored Build Step salvo como Only build pre-production. Previews mantidos. Para reverter com autorização, restaurar Automatic em Build and Deployment e salvar. Preservar DNS e implantação anterior.
+- [ ] Antes da publicação, validar cliques rápidos em navegador com fotos reais e regenerar os pacotes comercial e de contingência após integrar a correção.
+- [x] Carrossel B com setas de 20 px em controles marfim de 44 px. Suítes repetidas com a nova apresentação.
