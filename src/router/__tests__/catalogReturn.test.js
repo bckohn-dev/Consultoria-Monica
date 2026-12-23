@@ -20,9 +20,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it.each(['navegador', 'link'])('restaura o catálogo pelo %s antes de outro clique', async mode => {
+it.each(['navegador', 'link', 'link do painel'])('restaura o catálogo pelo %s antes de outro clique', async mode => {
   vi.stubGlobal('scrollTo', vi.fn())
-  window.history.replaceState(null, '', '/catalogo')
+  window.history.replaceState(null, '', mode === 'link do painel' ? '/catalogo/' : '/catalogo')
   history = createWebHistory()
   const router = createSiteRouter(history)
   catalogApi.get.mockImplementation(async (url, { params }) => ({
@@ -36,7 +36,7 @@ it.each(['navegador', 'link'])('restaura o catálogo pelo %s antes de outro cliq
   await fireEvent.update(screen.getByLabelText('Ordenar por'), 'menor')
   await fireEvent.click(screen.getByLabelText('Ver fotos e detalhes de Segundo'))
   await screen.findByRole('heading', { level: 1, name: 'Segundo' })
-  if (mode === 'link') await fireEvent.click(screen.getByText('Voltar ao catálogo'))
+  if (mode !== 'navegador') await fireEvent.click(screen.getByText('Voltar ao catálogo'))
   else window.history.back()
   await screen.findByText('2 imóveis encontrados')
   expect(screen.getByLabelText('Ordenar por').value).toBe('menor')

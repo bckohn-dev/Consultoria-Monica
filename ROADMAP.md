@@ -110,3 +110,9 @@ O PR de integração Spark usa a prévia visual da Vercel somente em feature/net
 - [x] Vercel · Ignored Build Step salvo como Only build pre-production. Previews mantidos. Para reverter com autorização, restaurar Automatic em Build and Deployment e salvar. Preservar DNS e implantação anterior.
 - [ ] Antes da publicação, validar cliques rápidos em navegador com fotos reais e regenerar os pacotes comercial e de contingência após integrar a correção.
 - [x] Carrossel B com setas de 20 px em controles marfim de 44 px. Suítes repetidas com a nova apresentação.
+
+## Homologação dinâmica do painel Dev
+
+- [x] Cadastro, edição, persistência, cancelamento, exclusão de teste e isolamento do catálogo em 1410172. Nove imóveis ativos ao final. Lixeira visual exclusiva do perfil comercial.
+- [x] Incluir /catalogo/ no retorno dos detalhes pelo link do painel e no teste de regressão. Repetir npm test -- --run, testes de scripts/netlify-dev, build:fixture e homologação antes de integrar. Retorno Dev disponível em 6b277cc514dda2acbb54ccdc. Não promover o pacote anterior.
+- [x] 310 testes da aplicação, 36 do adaptador e build:fixture aprovados após o ajuste.

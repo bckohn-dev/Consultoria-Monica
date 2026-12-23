@@ -65,7 +65,7 @@ import { ArrowLeft, ArrowUpRight, BedDouble, Maximize, CarFront, Bath, ChevronLe
 
 function voltarAoCatalogo(event) {
   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-  if (window.history.state?.back !== '/catalogo') return
+  if (!['/catalogo', '/catalogo/'].includes(window.history.state?.back)) return
   event.preventDefault()
   window.history.back()
 }
