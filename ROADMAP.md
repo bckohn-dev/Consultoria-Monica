@@ -102,3 +102,21 @@ O relatório mensal detalhado da equipe mostrou 58,5 MB de transferência, aprox
 A versão com lixeira foi revertida para a versão de login e reativada no site isolado. O arquivo JS mudou e retornou ao original. A API administrativa retornou 401 sem sessão nos três estados. DNS e produção não foram alterados. Antes de uma mudança comercial, revisar a revogação da identidade de migração e os acessos diretos ao banco, a cota de links por e-mail e o plano de contingência da Vercel.
 
 O PR de integração Spark usa a prévia visual da Vercel somente em feature/netlify-spark. Essa prévia usa dados fictícios e bloqueia credenciais administrativas. A development mantém a configuração Dev. Reverter a inclusão da branch desativa a prévia visual específica.
+
+## Retorno ao catálogo · base 9e33bc1
+
+- [x] Restaurar filtros, ordenação e espaço dos cartões ao voltar pelo navegador ou pelo link dos detalhes. Usar rolagem instantânea na restauração.
+- [x] Validar 309 testes da aplicação, 36 do adaptador Netlify e build:fixture.
+- [x] Vercel · Ignored Build Step salvo como Only build pre-production. Previews mantidos. Para reverter com autorização, restaurar Automatic em Build and Deployment e salvar. Preservar DNS e implantação anterior.
+- [ ] Antes da publicação, validar cliques rápidos em navegador com fotos reais e regenerar os pacotes comercial e de contingência após integrar a correção.
+- [x] Carrossel B com setas de 20 px em controles marfim de 44 px. Suítes repetidas com a nova apresentação.
+
+## Homologação dinâmica do painel Dev
+
+- [x] Cadastro, edição, persistência, cancelamento, exclusão de teste e isolamento do catálogo em 1410172. Nove imóveis ativos ao final. Lixeira visual exclusiva do perfil comercial.
+- [x] Incluir /catalogo/ no retorno dos detalhes pelo link do painel e no teste de regressão. Repetir npm test -- --run, testes de scripts/netlify-dev, build:fixture e homologação antes de integrar. Retorno Dev disponível em 6b277cc514dda2acbb54ccdc. Não promover o pacote anterior.
+- [x] 310 testes da aplicação, 36 do adaptador e build:fixture aprovados após o ajuste.
+
+## PR #28 · Prévia visual Vercel
+
+- A primeira compilação recusou a ausência de credenciais Dev. Usar a prévia fictícia sem painel apenas para fix/catalog-back-navigation no contexto preview. Validar a recusa de configurações administrativas e de branches semelhantes. Reverter a inclusão na lista ao desativar a prévia. A homologação dinâmica permanece no Netlify Dev em a3c9c69.
